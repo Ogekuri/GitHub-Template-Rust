@@ -262,12 +262,12 @@ On every invocation the tool runs an online new-version check **before** argumen
 | Script | Purpose |
 | --- | --- |
 | `scripts/templaterust.sh` | Local-run launcher delegating to `cargo run --frozen --manifest-path <root>/Cargo.toml --bin githubtemplaterust -- <arguments>`; prefetches the locked dependencies with `cargo fetch --locked` when the cargo cache is incomplete and reports the recovery command otherwise. |
-| `scripts/build.sh` | Release packager: cleans the generated state, removes stale `target/package/*.crate`, runs `cargo build --release` and `cargo package --no-verify`, and verifies the produced crate archive. |
+| `scripts/build.sh` | Pre-built distribution packager: cleans the generated state, removes stale `target/package/*.crate`, runs `cargo build --release` and `cargo package --no-verify`, and assembles `dist/` with the bundle archive `githubtemplaterust-<version>-<triple>.tar.gz` (`bin/githubtemplaterust`, `bin/templaterust`, `README.md`, `LICENSE`), the `.crate` archive, and `SHA256SUMS`. |
 | `scripts/clean.sh` | Removes every repository-internal execution-generated artifact and restores the canonical startup state. |
 | `scripts/pre-release-check.sh` | Fail-fast release verification (shell syntax, `cargo check --all-targets`, `cargo test`, out-of-tree build, artifact validation) with baseline-guarded cleanup. |
 | `scripts/rename-me.sh` | One-shot template instantiation: renames a copy of the template across file contents, filenames, and paths. |
 
-`scripts/clean.sh` removes every `target/` directory at any depth, the `*.profraw` coverage raw data files, and the `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html` coverage reports. It is idempotent (absent targets are a successful no-op), never touches tracked files, untracked user files, `$HOME` application data, and never runs destructive git commands.
+`scripts/clean.sh` removes every `target/` directory at any depth, the `dist/` distribution directory at the repository root, the `*.profraw` coverage raw data files, and the `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html` coverage reports. It is idempotent (absent targets are a successful no-op), never touches tracked files, untracked user files, `$HOME` application data, and never runs destructive git commands.
 
 ```bash
 # Remove all execution-generated temporary artifacts
@@ -279,7 +279,7 @@ On every invocation the tool runs an online new-version check **before** argumen
 
 ## Release automation
 
-For every canonical version tag `vX.Y.Z` the release workflow (`.github/workflows/release-npm.yml`) creates a GitHub release from the source tree at the tagged commit and, when the tag belongs to `master`, publishes that same source tree to crates.io through OIDC Trusted Publishing (`cargo publish` with the `id-token: write` permission). No build step and no repository script runs inside the workflow; runners are pinned to `ubuntu-24.04` and every JavaScript action is pinned to a Node24-or-later major version.
+For every canonical version tag `vX.Y.Z` the release workflow (`.github/workflows/release-npm.yml`) builds the pre-built distribution artifacts from the repository tree at the tagged commit through `scripts/build.sh` (the only build step), publishes `dist/` as a workflow artifact, and attaches every `dist/` file (bundle archive, `.crate` archive, `SHA256SUMS`) to the GitHub release for the direct GitHub distribution; when the tag belongs to `master`, the same source tree is published to crates.io through OIDC Trusted Publishing (`cargo publish` with the `id-token: write` permission). No pre-release check script runs inside the workflow; runners are pinned to `ubuntu-24.04` and every JavaScript action is pinned to a Node24-or-later major version.
 
 ## Using this repository as a template
 

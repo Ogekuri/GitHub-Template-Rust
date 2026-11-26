@@ -230,7 +230,8 @@ is_text_file() {
 # * @brief Stream every substitutable file path of the template tree.
 # * @details `find` inventory with `-print0` (NUL-delimited, safe for paths
 # *          containing spaces); prunes `.git`, the generated `target/`
-# *          build tree, and the `temp/` scratch directory (DES-064).
+# *          build tree, the generated `dist/` distribution directory, and
+# *          the `temp/` scratch directory (DES-064).
 # *          Consumed via process substitution so loop state stays in the
 # *          main shell.
 # * @param[out] stdout NUL-delimited `./`-prefixed file paths.
@@ -238,21 +239,21 @@ is_text_file() {
 # * @satisfies DES-064
 # */
 find_template_files() {
-    find . \( -name .git -o -name target -o -name temp \) -prune \
+    find . \( -name .git -o -name target -o -name dist -o -name temp \) -prune \
         -o -type f -print0
 }
 
 #/**
 # * @brief Report whether a deepest-first traversal path stays outside the rename scope.
 # * @details `-prune` is ineffective under `-depth`, so excluded trees are
-# *          recognized by path: `.git`, `target`, and `temp` at any depth
-# *          are skipped (DES-064).
+# *          recognized by path: `.git`, `target`, `dist`, and `temp` at any
+# *          depth are skipped (DES-064).
 # * @param[in] path $1: `./`-prefixed path emitted by `find -depth`.
 # * @return Status 0 when the path is excluded; status 1 otherwise.
 # */
 is_excluded_path() {
     case "$1" in
-        */.git | */.git/* | */target | */target/* | */temp | */temp/*) return 0 ;;
+        */.git | */.git/* | */target | */target/* | */dist | */dist/* | */temp | */temp/*) return 0 ;;
     esac
     return 1
 }

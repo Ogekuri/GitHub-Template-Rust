@@ -34,10 +34,47 @@ jobs:
             echo "is_master=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # 2. Creates the GitHub release from the crate source tree at the tagged
-  #    release commit; no build step runs here and no build-preparatory
-  #    check is executed (DES-042, DES-043). Runs for every canonical tag.
+  # 2. Builds the pre-built distribution artifacts from the repository tree
+  #    at the tagged release commit through `scripts/build.sh`, the only
+  #    build step of the workflow (DES-042, DES-043, DES-083, DES-084),
+  #    verifies that `dist/` holds at least one artifact (DES-085), and
+  #    publishes `dist/` as one GitHub Actions artifact (DES-086). Runs for
+  #    every canonical tag.
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the pre-built distribution artifacts
+        run: bash scripts/build.sh
+
+      - name: Verify the distribution artifacts
+        run: |
+          set -euo pipefail
+          dist_count=$(find dist -maxdepth 1 -type f | wc -l)
+          if [ "${dist_count}" -lt 1 ]; then
+            echo "ERROR: no distribution artifact found in dist/." >&2
+            exit 1
+          fi
+
+      - name: Upload the distribution artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # 3. Restores the `dist` artifact built by the `build` job (DES-087),
+  #    creates the GitHub release, and attaches every `dist/` file as a
+  #    release asset for the direct GitHub distribution (DES-088). Runs for
+  #    every canonical tag.
   release:
+    needs: build
     runs-on: ubuntu-24.04
 
     steps:
@@ -45,6 +82,12 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      - name: Download the distribution artifacts
+        uses: actions/download-artifact@v6
+        with:
+          name: dist
+          path: dist
 
       - name: Build Changelog
         id: build_changelog
@@ -94,7 +137,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Create GitHub Release from the tagged source tree
+      - name: Create GitHub Release with the distribution artifacts
         uses: softprops/action-gh-release@v3
         with:
           draft: false
@@ -103,16 +146,18 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{github.event.repository.name}} ${{ github.ref_name }}
           body: ${{ steps.build_changelog.outputs.changelog }}
+          files: dist/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # 3. Publishes the crate source tree at the tagged release commit to
+  # 4. Publishes the crate source tree at the tagged release commit to
   #    crates.io via `cargo publish` through OIDC Trusted Publishing
   #    (the crates.io trusted publisher of this repository is bound to
   #    this workflow file name). The job runs only when the tag belongs
   #    to the master branch (DES-017, DES-018); the only toolchain step
   #    selects the cargo that performs the packaging inherent to
-  #    `cargo publish` (DES-043).
+  #    `cargo publish`, and no other build step exists (DES-043,
+  #    DES-083).
   publish-crates-io:
     needs: [check-branch, release]
     if: needs.check-branch.outputs.is_master == 'true'

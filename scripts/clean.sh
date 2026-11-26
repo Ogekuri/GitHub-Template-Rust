@@ -6,11 +6,13 @@
 # * @file clean.sh
 # * @brief Execution-artifact cleaner for githubtemplaterust.
 # * @details Removes every repository-internal execution-generated
-# *          temporary artifact of the Cargo toolchain and of coverage
-# *          runs: every `target/` directory at any depth (DES-046), the
-# *          coverage raw data files `*.profraw` (DES-047), and the
-# *          coverage report files `lcov.info`, `cobertura.xml`, and
-# *          `tarpaulin-report.html` (DES-048). Tracked files, untracked
+# *          temporary artifact of the Cargo toolchain, of the distribution
+# *          packaging, and of coverage runs: every `target/` directory at
+# *          any depth (DES-046), the distribution directory `dist/` at the
+# *          repository root (DES-090), the coverage raw data files
+# *          `*.profraw` (DES-047), and the coverage report files
+# *          `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html`
+# *          (DES-048). Tracked files, untracked
 # *          user files, and `$HOME` application data (version-check cache,
 # *          configuration) are never touched, and no destructive git
 # *          command is executed (DES-050, CTN-011). The cleanup is
@@ -22,7 +24,7 @@
 # * @post On success no execution-generated temporary artifact remains in
 # *       the repository tree; on failure the exit status is non-zero.
 # * @satisfies PRJ-009 DES-044 DES-045 DES-046 DES-047 DES-048 DES-049
-# *            DES-050 CTN-011
+# *            DES-050 DES-090 CTN-011
 # */
 
 #/**
@@ -150,6 +152,22 @@ fi
 for clean_target_dir in "${TARGET_DIRS[@]}"; do
     remove_target "${PROJECT_ROOT}/${clean_target_dir#./}" "Cargo target directory"
 done
+
+#/**
+# * @brief Remove the distribution directory `dist/` at the repository root (DES-090).
+# * @details `scripts/build.sh` regenerates `dist/` on every run, so the
+# *          previous distribution output is a generated path whose removal
+# *          restores the identical startup state (DES-052). Only the
+# *          repository-root `dist/` is targeted; a missing directory is a
+# *          successful no-op (DES-049) and tracked content is preserved
+# *          (DES-050).
+# * @satisfies DES-090 DES-049 DES-050
+# */
+if [ -e "${PROJECT_ROOT}/dist" ] || [ -L "${PROJECT_ROOT}/dist" ]; then
+    remove_target "${PROJECT_ROOT}/dist" "distribution directory"
+else
+    echo "==> [CLEAN] none found: distribution directory"
+fi
 
 #/**
 # * @brief Remove the coverage raw data files (DES-047).

@@ -106,8 +106,9 @@ const MANDATORY_ONLY_PARAMETERS: [&str; 10] = [
 
 /// @brief Copy filter mirroring the script prune contract: the sandbox copy
 ///        is a plain tree without `.git` (DES-061), without the generated
-///        `target/` build tree, and without `temp/` (recursion guard).
-const COPY_SKIP: [&str; 3] = [".git", "temp", "target"];
+///        `target/` build tree and `dist/` distribution directory, and
+///        without `temp/` (recursion guard).
+const COPY_SKIP: [&str; 4] = [".git", "temp", "target", "dist"];
 
 /// @brief Serial number keeping sandbox names unique per process.
 static SANDBOX_COUNTER: AtomicU32 = AtomicU32::new(0);

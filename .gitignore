@@ -43,8 +43,6 @@
 !scripts/**/*.sh
 !images/
 !images/**/*
-!dist/
-!dist/**/*
 
 ##########################################
 # Exlucde specific files and directories #
@@ -129,6 +127,9 @@ docs/_build/
 # PyBuilder
 .pybuilder/
 target/
+
+# Rust pre-built distribution output (scripts/build.sh)
+dist/
 
 # Jupyter Notebook
 .ipynb_checkpoints

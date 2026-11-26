@@ -93,8 +93,10 @@ const BRIGHT_GREEN: &str = "\u{1b}[92m";
 ///          every `uses:` pin of the release workflow.
 const NODE24_ACTION_MIN_MAJOR: &[(&str, u32)] = &[
     ("actions/checkout", 5),
+    ("actions/download-artifact", 6),
     ("dtolnay/rust-toolchain", 1),
     ("mikepenz/release-changelog-builder-action", 6),
+    ("actions/upload-artifact", 5),
     ("softprops/action-gh-release", 3),
 ];
 
@@ -1852,6 +1854,10 @@ fn test_release_workflow_pins_follow_node24_contract() {
         [
             "actions/checkout@v5",
             "actions/checkout@v5",
+            "dtolnay/rust-toolchain@stable",
+            "actions/upload-artifact@v5",
+            "actions/checkout@v5",
+            "actions/download-artifact@v6",
             "mikepenz/release-changelog-builder-action@v6",
             "softprops/action-gh-release@v3",
             "actions/checkout@v5",
@@ -1899,7 +1905,7 @@ fn job_block(workflow: &str, name: &str) -> String {
 }
 
 /// @brief DES-016, DES-017, DES-018 (TST-015): OIDC publish job gated on
-///        master tags; release job runs for every canonical tag.
+///        master tags; the build and release jobs run for every canonical tag.
 #[test]
 fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
     let workflow = fixture(".github/workflows/release-npm.yml");
@@ -1937,6 +1943,14 @@ fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
     assert!(release.contains("uses: actions/checkout@v5"));
     assert!(release.contains("softprops/action-gh-release@v3"));
 
+    let build = job_block(&workflow, "build");
+    assert!(!build.contains("is_master"));
+    assert!(!build
+        .lines()
+        .any(|line| line.trim_start().starts_with("if:")));
+    assert!(!build.contains("needs:"), "{build}");
+    assert!(build.contains("uses: actions/checkout@v5"));
+
     let check = job_block(&workflow, "check-branch");
     assert!(check.contains("is_master=true") && check.contains("is_master=false"));
 }
@@ -1950,18 +1964,17 @@ fn test_release_workflow_runs_on_pinned_ubuntu_2404() {
         .filter(|line| line.contains("runs-on:"))
         .map(|line| line.split("runs-on:").nth(1).unwrap().trim())
         .collect();
-    assert_eq!(runners.len(), 3);
+    assert_eq!(runners.len(), 4);
     assert!(runners.iter().all(|runner| *runner == "ubuntu-24.04"));
     assert!(!workflow.contains("ubuntu-latest"));
 }
 
-/// @brief DES-042, DES-043 (TST-021): release artifacts come only from the
-///        source tree at the tagged commit; no build or script step runs.
+/// @brief DES-042, DES-043, DES-083 (TST-021): `scripts/build.sh` is the
+///        only build step of the workflow; no other build or check step runs.
 #[test]
-fn test_release_workflow_runs_no_build_or_release_checks() {
+fn test_release_workflow_runs_only_build_script() {
     let workflow = fixture(".github/workflows/release-npm.yml");
     for forbidden in [
-        "scripts/build.sh",
         "pre-release-check.sh",
         "scripts/clean.sh",
         "cargo build",
@@ -1969,11 +1982,44 @@ fn test_release_workflow_runs_no_build_or_release_checks() {
         "cargo test",
         "cargo check",
         "subject-path",
-        "files:",
     ] {
         assert!(!workflow.contains(forbidden), "{forbidden}");
     }
-    assert_eq!(workflow.matches("uses: actions/checkout@v5").count(), 3);
+    assert_eq!(workflow.matches("run: bash scripts/build.sh\n").count(), 1);
+    assert_eq!(workflow.matches("uses: actions/checkout@v5").count(), 4);
+}
+
+/// @brief DES-084 to DES-088 (TST-038): the `build` job builds and uploads
+///        `dist/`; the `release` job needs it, restores the artifact, and
+///        attaches every `dist/` file to the GitHub release.
+#[test]
+fn test_release_workflow_publishes_dist_artifacts() {
+    let workflow = fixture(".github/workflows/release-npm.yml");
+    let build = job_block(&workflow, "build");
+    assert!(build.contains("run: bash scripts/build.sh"));
+    assert!(build.contains("uses: dtolnay/rust-toolchain@stable"));
+    assert!(build.contains("uses: actions/upload-artifact@v5"));
+    assert!(build.contains("name: dist\n"));
+    assert!(build.contains("path: dist/\n"));
+    assert!(build.contains("if-no-files-found: error"));
+    assert!(build.contains("find dist -maxdepth 1 -type f"));
+    assert!(
+        build.find("run: bash scripts/build.sh").unwrap()
+            < build.find("uses: actions/upload-artifact@v5").unwrap(),
+        "the upload follows the build"
+    );
+
+    let release = job_block(&workflow, "release");
+    assert!(release.contains("needs: build\n"));
+    assert!(release.contains("uses: actions/download-artifact@v6"));
+    assert!(release.contains("name: dist\n"));
+    assert!(release.contains("path: dist\n"));
+    assert!(release.contains("files: dist/*\n"));
+    assert!(
+        release.find("uses: actions/download-artifact@v6").unwrap()
+            < release.find("softprops/action-gh-release@v3").unwrap(),
+        "the restore precedes the release creation"
+    );
 }
 
 /// @brief DES-040 (TST-019): `target/` stays git-ignored.
@@ -1992,6 +2038,26 @@ fn test_gitignore_keeps_target_ignored() {
     assert!(output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains(".gitignore"), "{text}");
+}
+
+/// @brief DES-089 (TST-039): `dist/` stays git-ignored.
+#[test]
+fn test_gitignore_keeps_dist_ignored() {
+    let output = Command::new("git")
+        .args([
+            "check-ignore",
+            "-v",
+            "--no-index",
+            "dist/githubtemplaterust-0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+            "dist/SHA256SUMS",
+        ])
+        .current_dir(REPO_ROOT)
+        .output()
+        .expect("git check-ignore");
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert!(text.lines().all(|line| line.contains("dist/")), "{text}");
 }
 
 /// @brief DES-001, DES-002, DES-003, DES-057 (TST-030, TST-031): manifest
@@ -2355,6 +2421,7 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
     init_git_repo(&repo);
     for relative in [
         "target/release/app",
+        "dist/githubtemplaterust-0.0.0.crate",
         "vendor/a/target/debug/x",
         "vendor/a/target/keep",
         "coverage/run.profraw",
@@ -2391,6 +2458,7 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
         assert!(output.status.success(), "run {run_index}: {stdout}{stderr}");
         for gone in [
             "target",
+            "dist",
             "vendor/a/target",
             "coverage/run.profraw",
             "d/lcov.info",
@@ -2416,9 +2484,10 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
         }
         if run_index == 1 {
             assert!(stdout.contains("removed Cargo target directory: target"));
+            assert!(stdout.contains("removed distribution directory: dist"));
             assert!(stdout.contains("removed Cargo target directory: vendor/a/target"));
             assert!(stdout.contains("preserved, holds tracked content: vendor/target"));
-            assert!(stdout.contains("summary: removed 6 generated path(s); preserved 1 path(s)"));
+            assert!(stdout.contains("summary: removed 7 generated path(s); preserved 1 path(s)"));
         } else {
             assert!(
                 stdout.contains("summary: removed 0 generated path(s); preserved 1 path(s)"),
@@ -2452,15 +2521,17 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
     }
 }
 
-/// @brief DES-021, DES-022, DES-023, DES-051, CTN-011 (TST-023): static
+/// @brief DES-021, DES-022, DES-023, DES-051, DES-074, DES-090, CTN-011 (TST-023): static
 ///        contract of the repository scripts.
 #[test]
 fn test_repository_scripts_static_contract() {
     let build = fixture("scripts/build.sh");
     let clean = fixture("scripts/clean.sh");
     let check = fixture("scripts/pre-release-check.sh");
-    assert!(build.contains("for build_tool in git cargo; do"));
-    let validation = build.find("for build_tool in git cargo; do").unwrap();
+    assert!(build.contains("for build_tool in git cargo tar sha256sum; do"));
+    let validation = build
+        .find("for build_tool in git cargo tar sha256sum; do")
+        .unwrap();
     let cleanup = build.find("bash \"${SCRIPT_DIR}/clean.sh\"").unwrap();
     let stale = build.find("-name '*.crate' -print -delete").unwrap();
     assert!(
@@ -2471,6 +2542,10 @@ fn test_repository_scripts_static_contract() {
     assert!(build.contains("cargo package --no-verify\n"));
     assert!(build.contains("readlink -f -- \"$0\""));
     assert!(build.contains("target/package/"));
+    assert!(build.contains("artifacts in dist/:"));
+    assert!(build.contains("sha256sum -- \"${dist_name}\""));
+    assert!(build.contains("cargo -vV | sed -n 's/^host: //p'"));
+    assert!(clean.contains("remove_target \"${PROJECT_ROOT}/dist\" \"distribution directory\""));
     assert!(check.contains("cargo check --all-targets --locked"));
     assert!(check.contains("cargo test --locked"));
     assert!(check.contains("cargo build --release --locked"));
@@ -2501,21 +2576,22 @@ fn test_repository_scripts_static_contract() {
 // ---------------------------------------------------------------------------
 
 /// @brief Copies the working tree into a fresh sandbox repository.
-/// @details Skips `.git`, `target`, and `temp`; commits every copied file.
+/// @details Skips `.git`, `target`, `dist`, and `temp`; commits every copied file.
 /// @param tag Sandbox label.
 /// @return Repository root of the committed copy.
 fn sandbox_repository(tag: &str) -> (TempDir, PathBuf) {
     let sandbox = TempDir::new(tag);
     let repo = sandbox.path().join("project");
-    copy_tree(Path::new(REPO_ROOT), &repo, &[".git", "target", "temp"]).unwrap();
+    copy_tree(Path::new(REPO_ROOT), &repo, &[".git", "target", "dist", "temp"]).unwrap();
     assert!(repo.join("scripts/build.sh").is_file());
     init_git_repo(&repo);
     assert_eq!(git_status(&repo, false), "");
     (sandbox, repo)
 }
 
-/// @brief TST-016 (DES-021 to DES-025, DES-052): two consecutive builds exit
-///        `0`, start from the identical cleaned state, and leave exactly one crate.
+/// @brief TST-016 (DES-021 to DES-025, DES-052, DES-074 to DES-082): two
+///        consecutive builds exit `0`, start from the identical cleaned state,
+///        leave exactly one crate, and assemble the three flat `dist/` artifacts.
 #[test]
 #[ignore = "heavy sandbox test running two nested cargo builds; opt in with cargo test -- --ignored"]
 fn test_build_script_double_run_is_clean_and_idempotent() {
@@ -2542,15 +2618,79 @@ fn test_build_script_double_run_is_clean_and_idempotent() {
         assert!(crates[0].starts_with("githubtemplaterust-"));
         assert!(repo.join("target/release/githubtemplaterust").is_file());
         assert!(repo.join("target/release/templaterust").is_file());
-        assert!(stdout.contains("artifacts in target/package/:"));
-        assert!(stdout.contains("artifacts in target/release/:"));
+        assert!(stdout.contains("artifacts in dist/:"));
+        assert!(!repo.join("target/dist-stage").exists(), "staging removed");
         if run_index == 2 {
             assert!(
-                stdout.contains("removed Cargo target directory: target"),
+                stdout.contains("removed Cargo target directory: target")
+                    && stdout.contains("removed distribution directory: dist"),
                 "{stdout}"
             );
         }
         assert_eq!(git_status(&repo, false), "");
+
+        // DES-076 to DES-081: three flat artifacts sharing one version.
+        let version = crates[0]
+            .strip_prefix("githubtemplaterust-")
+            .unwrap()
+            .strip_suffix(".crate")
+            .unwrap();
+        let host = Command::new(locate("cargo"))
+            .arg("-vV")
+            .output()
+            .unwrap();
+        let triple = String::from_utf8(host.stdout)
+            .unwrap()
+            .lines()
+            .find_map(|line| line.strip_prefix("host: "))
+            .unwrap()
+            .to_owned();
+        let bundle = format!("githubtemplaterust-{version}-{triple}.tar.gz");
+        let dist_dir = repo.join("dist");
+        let mut dist_files: Vec<String> = fs::read_dir(&dist_dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        dist_files.sort();
+        assert_eq!(
+            dist_files.join("\n"),
+            format!("SHA256SUMS\n{bundle}\n{}", crates[0]),
+            "run {run_index}: {dist_files:?}"
+        );
+        assert_eq!(
+            fs::read(dist_dir.join(&crates[0])).unwrap(),
+            fs::read(package_dir.join(&crates[0])).unwrap(),
+            "the crate copy is byte-identical (DES-079)"
+        );
+        let checksums = fs::read_to_string(dist_dir.join("SHA256SUMS")).unwrap();
+        assert_eq!(checksums.lines().count(), 2, "{checksums}");
+        let verify = Command::new(locate("sha256sum"))
+            .arg("--check")
+            .arg("SHA256SUMS")
+            .current_dir(&dist_dir)
+            .output()
+            .unwrap();
+        assert!(
+            verify.status.success(),
+            "{}",
+            String::from_utf8_lossy(&verify.stderr)
+        );
+        let listing = Command::new(locate("tar"))
+            .args(["-tzf", &bundle])
+            .current_dir(&dist_dir)
+            .output()
+            .unwrap();
+        let listing = String::from_utf8(listing.stdout).unwrap();
+        let bundle_root = format!("githubtemplaterust-{version}-{triple}");
+        for entry in [
+            format!("{bundle_root}/bin/githubtemplaterust"),
+            format!("{bundle_root}/bin/templaterust"),
+            format!("{bundle_root}/README.md"),
+            format!("{bundle_root}/LICENSE"),
+        ] {
+            assert!(listing.lines().any(|line| *line == entry), "{listing}");
+        }
     }
 }
 
