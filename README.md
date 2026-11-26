@@ -1,5 +1,4 @@
-# GitHub-Template-Rust
-⚙️ GitHub template for Rust app ⚙️
+⚙️ **GitHub-Template-Rust** — GitHub template for Rust app ⚙️
 
 > [!CAUTION]
 > **STRICTLY EXPERIMENTAL**: this project is a proof-of-concept template under
