@@ -322,3 +322,5 @@ Options:
 - **TST-033**: MUST verify `scripts/rename-me.sh` by copying the template working tree into `temp/`, executing the copied script with all seven parameters, and asserting exit status 0.
 - **TST-034**: MUST pass TST-033 iff no source string remains in any copied text-file content, filename, or path (binary archives excluded from content scanning).
 - **TST-035**: MUST verify DES-070 through DES-073 by parsing `.galias.conf` and asserting every rule extracts only versions equal to the `Cargo.toml` package version across all tracked matches.
+- **TST-036**: MUST derive every unit-test expectation of the installed program version from the compiled `VERSION` constant (`Cargo.toml` package version) because galias manages release version numbers (DES-070).
+- **TST-037**: MUST express every mocked crates.io release version that the automatic check compares as the `VERSION` constant or a constant-derived older value, keeping gated-check tests valid across galias release bumps.

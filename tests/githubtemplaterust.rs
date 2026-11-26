@@ -347,6 +347,22 @@ fn crates_body(version: &str) -> String {
     )
 }
 
+/// @brief Derive a strictly older version string from the compiled `VERSION`.
+/// @details Splits `VERSION` at the last dot and returns the leading stem;
+///          `parse_version` maps the truncated string to a shorter component
+///          vector, which compares lexicographically below
+///          `parse_version(VERSION)`. Keeps gate tests independent of the
+///          galias-managed release value (DES-070).
+/// @return Version stem (for example `0.1` when `VERSION` is `0.1.0`).
+/// @exception Panics when `VERSION` carries no dot; semver guarantees two.
+/// @satisfies TST-037
+fn older_installed_version() -> String {
+    let (stem, _) = VERSION
+        .rsplit_once('.')
+        .expect("VERSION is a dotted semver release");
+    stem.to_owned()
+}
+
 /// @brief Build a GitHub release JSON payload for one tag.
 /// @param tag Value of `tag_name`.
 /// @return JSON body text.
@@ -852,7 +868,9 @@ fn test_ver_report_bypasses_gate_and_prints_aligned_rows() {
         assert_eq!(outcome.code, 0);
         assert_eq!(
             outcome.stdout,
-            "Current Installed  : 0.1.0\nLatest @ crates.io : 0.2.0\nLatest @ GitHub    : 0.3.0\n"
+            format!(
+                "Current Installed  : {VERSION}\nLatest @ crates.io : 0.2.0\nLatest @ GitHub    : 0.3.0\n"
+            )
         );
         assert_eq!(
             runtime.fetches,
@@ -923,7 +941,7 @@ fn test_ver_report_marks_failed_sources_unknown_with_red_notes() {
                 "{BRIGHT_RED}Version check failed @ GitHub: {error}{ANSI_RESET}\n"
             ));
         }
-        expected.push_str("Current Installed  : 0.1.0\n");
+        expected.push_str(&format!("Current Installed  : {VERSION}\n"));
         match &case.crates {
             Ok(_) => expected.push_str("Latest @ crates.io : 0.2.0\n"),
             Err(error) => expected.push_str(&format!("Latest @ crates.io : unknown ({error})\n")),
@@ -1103,11 +1121,11 @@ fn test_absent_cache_triggers_request_and_writes_cache_3600() {
 fn test_equal_or_older_release_no_notification_but_cache_refreshed() {
     let sandbox = TempDir::new("check-same");
     let home = sandbox.home();
-    for latest in ["0.1.0", "0.0.9", VERSION] {
+    for latest in [older_installed_version(), VERSION.to_owned()] {
         let mut runtime = FakeRuntime {
             now_epoch: 1_700_000_000,
             home: Some(home.clone()),
-            crates: Some(Ok(crates_body(latest))),
+            crates: Some(Ok(crates_body(&latest))),
             ..FakeRuntime::default()
         };
         let outcome = run(&["--help"], &mut runtime);
@@ -1130,7 +1148,7 @@ fn test_unexpired_cache_skips_request_and_expired_cache_triggers() {
     assert_eq!(fs::read_to_string(cache_file(&home)).unwrap(), before);
 
     seed_cache(&home, runtime.now_epoch);
-    runtime.crates = Some(Ok(crates_body("0.0.1")));
+    runtime.crates = Some(Ok(crates_body(VERSION)));
     let outcome = run(&["--help"], &mut runtime);
     assert_eq!(outcome.stdout, expected_help());
     assert_eq!(runtime.fetches, [FetchTarget::CratesIo]);
@@ -1256,7 +1274,7 @@ fn test_disable_version_check_absent_or_malformed_keeps_check_enabled() {
         let mut runtime = FakeRuntime {
             now_epoch: 1_700_000_000,
             home: Some(home.clone()),
-            crates: Some(Ok(crates_body("0.0.1"))),
+            crates: Some(Ok(crates_body(VERSION))),
             ..FakeRuntime::default()
         };
         let outcome = run(&["--help"], &mut runtime);
@@ -1286,7 +1304,9 @@ fn test_ver_report_active_when_version_check_disabled() {
     let outcome = run(&["--version"], &mut runtime);
     assert_eq!(
         outcome.stdout,
-        "Current Installed  : 0.1.0\nLatest @ crates.io : 0.2.0\nLatest @ GitHub    : 0.2.0\n"
+        format!(
+            "Current Installed  : {VERSION}\nLatest @ crates.io : 0.2.0\nLatest @ GitHub    : 0.2.0\n"
+        )
     );
     assert_eq!(
         runtime.fetches,
