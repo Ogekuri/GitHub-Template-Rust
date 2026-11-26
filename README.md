@@ -6,7 +6,7 @@
 > channels may change at any time without notice. Do not rely on it for
 > production workloads.
 
-# githubtemplaterust / templaterust (0.0.1)
+# githubtemplaterust / templaterust (0.0.2)
 
 <p align="center">
   <img src="https://img.shields.io/badge/rust-stable-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust stable">
@@ -133,7 +133,7 @@ The launcher resolves the repository root and delegates to `cargo run --frozen -
 The full help screen (printed by `--help` or by running the tool with no arguments):
 
 ```text
-Usage: githubtemplaterust [command] [options] (0.0.1)
+Usage: githubtemplaterust [command] [options] (0.0.2)
 
 Management Commands:
   --upgrade   - Reinstall githubtemplaterust on Linux; print manual command elsewhere.

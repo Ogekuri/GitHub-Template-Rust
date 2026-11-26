@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.1](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.1) - 2026-11-26
+## [0.0.2](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2) - 2026-11-26
 ### ⛰️  Features
 - package pre-built dist/ artifacts and attach them to the GitHub release [useReq] *(build)*
   build.sh assembles dist/ with the bundle archive githubtemplaterust-<version>-<triple>.tar.gz, the .crate archive, and SHA256SUMS (DES-074 to DES-082); release workflow: new build job runs scripts/build.sh and uploads dist/ (DES-084 to DES-086); release job restores it and attaches every file (DES-087, DES-088); clean.sh removes dist/ (DES-090); .gitignore excludes dist/ (DES-089); rename-me.sh prunes dist/ (DES-064); SRS: PRJ-007, DES-018, DES-025, DES-042, DES-043, TST-016, TST-021, TST-022 adjusted; DES-074 to DES-090, TST-038, TST-039, A-21, A-22 added; tests: workflow, clean, build double-run, and .gitignore contracts updated (TST-012, TST-015, TST-016, TST-020 to TST-023, TST-038, TST-039)
@@ -39,6 +39,6 @@
 
 # History
 
-- \[0.0.1\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.1
+- \[0.0.2\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2
 
-[0.0.1]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.1
+[0.0.2]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2
