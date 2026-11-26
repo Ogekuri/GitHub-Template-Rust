@@ -31,10 +31,18 @@
 //!            run with an isolated `$HOME` holding an unexpired cache, so no
 //!            HTTPS request is issued. Static contract tests read the tracked
 //!            workflow, manifest, README, and scripts as read-only fixtures.
+//!          - Launcher prefetch reproducers (PRJ-002, TST-029) run the
+//!            sandboxed `scripts/templaterust.sh` with an isolated `$HOME`
+//!            and a fresh empty `CARGO_HOME`; the recovery-path test blocks
+//!            cargo network access through an unreachable proxy
+//!            (`http://127.0.0.1:9`, `CARGO_NET_RETRY=0`), while the
+//!            fresh-cache download test is `#[ignore]`d because it needs
+//!            network access.
 //!          - Heavy repository-tooling sandbox tests (TST-016, TST-017,
-//!            TST-018) are `#[ignore]`d opt-in tests executed with
-//!            `cargo test -- --ignored` because each one runs nested cargo
-//!            builds inside a disposable copy of the working tree.
+//!            TST-018, plus the launcher fresh-cache download) are
+//!            `#[ignore]`d opt-in tests executed with `cargo test -- --ignored`
+//!            because each one runs nested cargo builds inside a disposable
+//!            copy of the working tree.
 //!          - Execution plan: CI gates L0 -> L1 -> L2 -> L3 fail-fast outside
 //!            test bodies; dev runs use `cargo test` for signal-rich output.
 //!          - Quality checklist: deterministic, isolated, explicit expected
@@ -2051,6 +2059,144 @@ fn test_launcher_static_contract_uses_frozen_delegation() {
     assert!(launcher.contains("command -v \"${CARGO_TOOL}\""));
     assert!(launcher.contains("run --frozen --manifest-path"));
     assert!(launcher.contains("--bin githubtemplaterust -- \"$@\""));
+}
+
+/// @brief Proxy URL used to block every cargo network access deterministically.
+/// @details Port 9 of the loopback interface accepts no connection; cargo
+///          fails the fetch with a connection error instead of downloading.
+const BLOCKED_PROXY: &str = "http://127.0.0.1:9";
+
+/// @brief Run the sandboxed launcher against an isolated home and a fresh cargo home.
+/// @details AAA arrange step of the launcher prefetch reproducers: seeds the
+///          isolated `$HOME` with an unexpired version-check cache (no HTTPS
+///          request from the CLI), points `CARGO_HOME` at an empty directory
+///          (no cached crate and no crates.io index entry), redirects the
+///          build directory outside the sandbox repository, and optionally
+///          routes every cargo HTTP request through `BLOCKED_PROXY`.
+/// @param repo Sandbox repository holding the committed launcher copy.
+/// @param sandbox Root of the disposable sandbox.
+/// @param block_network `true` forces cargo HTTP traffic through the unreachable proxy.
+/// @return Completed launcher process with captured streams.
+fn run_launcher_with_fresh_cache(repo: &Path, sandbox: &TempDir, block_network: bool) -> Output {
+    let home = sandbox.path().join("launcher home");
+    fs::create_dir_all(&home).expect("create isolated home");
+    seed_cache(&home, i64::MAX / 2);
+    let cargo_home = sandbox.path().join("fresh cargo home");
+    fs::create_dir_all(&cargo_home).expect("create fresh cargo home");
+    let mut command = Command::new(locate("bash"));
+    command
+        .arg(repo.join("scripts").join("templaterust.sh"))
+        .arg("--help")
+        .current_dir(sandbox.path())
+        .env("HOME", &home)
+        .env("CARGO_HOME", &cargo_home)
+        .env("CARGO_TARGET_DIR", sandbox.path().join("launcher target"));
+    if block_network {
+        for key in [
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "CARGO_HTTP_PROXY",
+        ] {
+            command.env(key, BLOCKED_PROXY);
+        }
+        command
+            .env("CARGO_NET_RETRY", "0")
+            .env("CARGO_HTTP_TIMEOUT", "5")
+            .env_remove("no_proxy")
+            .env_remove("NO_PROXY");
+    }
+    command.output().expect("spawn the sandboxed launcher")
+}
+
+/// @brief Decode the captured streams of one launcher run.
+/// @details AAA assertion helper returning owned lossy strings.
+/// @param output Completed launcher process.
+/// @return Tuple `(stdout, stderr)`.
+fn launcher_streams(output: &Output) -> (String, String) {
+    (
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+/// @brief Reproducer (PRJ-002, CTN-013, TST-029): the launcher intercepts an
+///        impossible dependency prefetch and prints the recovery command.
+/// @details Defect: with an empty cargo home the frozen delegation aborted
+///          with the raw cargo resolution error (exit 101) and no recovery
+///          guidance. expected_output = exit status `1`, empty stdout, stderr
+///          carrying `ERROR: Cannot prefetch the Cargo.lock dependencies`, the
+///          recovery command `cargo fetch --locked`, and the frozen delegation
+///          note; `Cargo.lock` unchanged; expected_exception = none.
+#[test]
+fn test_launcher_reports_recovery_when_locked_dependencies_cannot_be_prefetched() {
+    let (sandbox, repo) = sandbox_repository("launcher prefetch blocked");
+    let output = run_launcher_with_fresh_cache(&repo, &sandbox, true);
+    let (stdout, stderr) = launcher_streams(&output);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "stdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert!(stdout.is_empty(), "stdout must stay untouched:\n{stdout}");
+    assert!(
+        stderr.contains("ERROR: Cannot prefetch the Cargo.lock dependencies"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("cargo fetch --locked"), "{stderr}");
+    assert!(stderr.contains("--frozen"), "{stderr}");
+    assert_eq!(
+        git_status(&repo, false),
+        "",
+        "Cargo.lock must stay unchanged"
+    );
+    let launcher = fs::read_to_string(repo.join("scripts").join("templaterust.sh"))
+        .expect("read sandbox launcher");
+    let offline_probe = launcher
+        .find("fetch --frozen --manifest-path")
+        .expect("offline cache probe precedes the delegation");
+    let online_fetch = launcher
+        .find("fetch --locked --manifest-path")
+        .expect("locked online fetch precedes the delegation");
+    let delegation = launcher
+        .rfind("run --frozen --manifest-path")
+        .expect("frozen delegation");
+    assert!(offline_probe < delegation && online_fetch < delegation);
+}
+
+/// @brief Reproducer (PRJ-002, CTN-013, TST-029): the launcher recovers from an
+///        empty cargo home by prefetching the locked dependency set.
+/// @details Defect: the user scenario `scripts/templaterust.sh` on a fresh
+///          machine failed with `error: no matching package named ... found`
+///          (exit 101). expected_output = exit status `0`, stdout equal to the
+///          REQ-001 help screen (launcher progress goes to stderr only), stderr
+///          mentioning `cargo fetch --locked`, `Cargo.lock` unchanged;
+///          expected_exception = none. Network access downloads the locked set
+///          once; the run is therefore an opt-in heavy test.
+#[test]
+#[ignore = "heavy sandbox test downloading the locked dependency set into a fresh cargo home; opt in with cargo test -- --ignored"]
+fn test_launcher_prefetches_locked_dependencies_on_fresh_cache() {
+    let (sandbox, repo) = sandbox_repository("launcher fresh cache");
+    let output = run_launcher_with_fresh_cache(&repo, &sandbox, false);
+    let (stdout, stderr) = launcher_streams(&output);
+    assert!(
+        output.status.success(),
+        "stdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+    assert_eq!(
+        stdout,
+        expected_help(),
+        "launcher output must be the CLI output only"
+    );
+    assert!(stderr.contains("cargo fetch --locked"), "{stderr}");
+    assert_eq!(
+        git_status(&repo, false),
+        "",
+        "Cargo.lock must stay unchanged"
+    );
 }
 
 /// @brief Locates one executable on the current `PATH`.
