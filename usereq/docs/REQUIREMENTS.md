@@ -161,7 +161,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-019**: MUST keep `README.md` documenting crates.io installation as the primary method, a Cargo alternative-installation section covering installation from the development branch, and a dedicated non-primary section for installation from GitHub with the `--develop` upgrade.
 - **DES-020**: MUST implement `scripts/build.sh` in Bash, resolving the repository root independently of the invocation directory and handling paths containing spaces.
 - **DES-021**: MUST validate required build tooling (`git`, `cargo`) before building and terminate non-zero when any required tool is missing.
-- **DES-022**: MUST build release binaries and the distributable crate by executing `cargo build --release` and `cargo package --release --no-verify` from the repository root.
+- **DES-022**: MUST build release binaries and the distributable crate by executing `cargo build --release` and `cargo package --no-verify` from the repository root.
 - **DES-023**: MUST remove from `target/package/` every previously generated `*.crate` artifact at any version before packaging, preserving every other file.
 - **DES-024**: MUST terminate non-zero with a diagnostic when the build fails or when `target/package/` lacks at least one `.crate` file.
 - **DES-025**: MUST print a final summary listing every produced artifact found in `target/package/` and `target/release/`.
