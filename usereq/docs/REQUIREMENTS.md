@@ -20,7 +20,7 @@ Project `githubtemplaterust`: a Rust CLI application published on crates.io (`ht
 
 Interface: text-only CLI in English; no GUI functionality is requested. Functional areas: management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`, with the `--develop` and `--force` modifiers of `--upgrade`) independent from core logic; automatic online new-version check against crates.io throttled by an idle-time JSON cache; `--ver` dual-source report covering crates.io and GitHub; colored console notifications. Configurability: version-check parameters (endpoint, timeout, and idle-delays) remain hardcoded constants and stay unexposed (CTN-008); the automatic online check itself is switchable through the schema parameter `version_check:disable-version-check` (REQ-042..REQ-045); the cache location derives from the `$HOME` environment variable; notification colors are hardcoded in the embedded internal color JSON of the dedicated module `colors.rs` (REQ-040); a JSON configuration CLI (`--get`, `--set`, `--unset`, `--print`, `--info`, `--print-raw`) persists schema state at `$HOME/.config/githubtemplaterust/config.json`. No application project-local configuration layer exists. Performance constraints: HTTPS timeout of 2 seconds; cache gating avoids redundant network calls.
 
-Component model: the library in `src/lib.rs` and the module tree under `src/githubtemplaterust/` hold the shared CLI dispatch, management commands, and core logic; the binaries `src/main.rs` (`githubtemplaterust`) and `src/bin/templaterust.rs` (`templaterust`) invoke the identical dispatch; a dedicated version-check component performs the HTTPS queries (crates.io JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; `scripts/templaterust.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `target/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness; `scripts/rename-me.sh` performs the one-shot template instantiation rename.
+Component model: the library in `src/lib.rs` and the module tree under `src/githubtemplaterust/` hold the shared CLI dispatch, management commands, and core logic; the binaries `src/main.rs` (`githubtemplaterust`) and `src/bin/templaterust.rs` (`templaterust`) invoke the identical dispatch; a dedicated version-check component performs the HTTPS queries (crates.io JSON API for the gated check and the report, GitHub releases API for the report), cache persistence, and notification rendering before argument parsing; `scripts/templaterust.sh` wraps local execution. Repository tooling: `scripts/build.sh` packages the release into `target/`, `scripts/clean.sh` removes every repository-internal execution-generated artifact so consecutive builds start from the identical state, and `scripts/pre-release-check.sh` verifies release readiness; `scripts/rename-me.sh` performs the one-shot template instantiation rename. The repository-local `.galias.conf` configures the external galias CLI for release version-number management across `README.md`, script headers, `Cargo.toml`, and `Cargo.lock` (DES-070).
 
 Keyword substitution mapping (skeleton initialization):
 
@@ -116,6 +116,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 ├── .github/
 │   └── workflows/
 │       └── release-npm.yml
+├── .galias.conf
 ├── README.md
 ├── Cargo.toml
 ├── Cargo.lock
@@ -208,6 +209,10 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-067**: MUST substitute program-name occurrences inside `.github/workflows/release-npm.yml` with `publishname` before the global `program` substitution (A-15).
 - **DES-068**: MUST terminate non-zero with a diagnostic when any substitution, rename, or residual verification step fails.
 - **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, and MUST remove `scripts/rename-me.sh` only after full success.
+- **DES-070**: MUST provide `.galias.conf` at the repository root as the galias configuration file driving release version-number management.
+- **DES-071**: MUST define exactly four `ver_rules` selecting `README.md`, `scripts/**/*.sh`, `Cargo.toml`, and `Cargo.lock`, each regex capturing the release version in group 1.
+- **DES-072**: MUST anchor the `Cargo.toml` and `Cargo.lock` regexes to the `githubtemplaterust` package entry so dependency package versions never match.
+- **DES-073**: MUST configure `.galias.conf` with branches `master`, `develop`, `work`, `build_script` `scripts/build.sh`, and `pre_release_check` `scripts/pre-release-check.sh`.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -316,3 +321,4 @@ Options:
 - **TST-032**: MUST verify DES-059 and DES-060 by parsing `README.md`: upgrade rows match the mandated argv and no schema-empty or configurable-color claims remain.
 - **TST-033**: MUST verify `scripts/rename-me.sh` by copying the template working tree into `temp/`, executing the copied script with all seven parameters, and asserting exit status 0.
 - **TST-034**: MUST pass TST-033 iff no source string remains in any copied text-file content, filename, or path (binary archives excluded from content scanning).
+- **TST-035**: MUST verify DES-070 through DES-073 by parsing `.galias.conf` and asserting every rule extracts only versions equal to the `Cargo.toml` package version across all tracked matches.
