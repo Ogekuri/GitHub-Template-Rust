@@ -1,0 +1,30 @@
+[package]
+name = "githubtemplaterust"
+version = "0.1.0"
+edition = "2021"
+description = "GitHub template for Rust app"
+readme = "README.md"
+license = "GPL-3.0-only"
+repository = "https://github.com/Ogekuri/GitHub-Template-Rust"
+authors = ["Francesco Rolando"]
+keywords = ["cargo", "cli", "github", "template", "crates"]
+categories = ["command-line-utilities"]
+default-run = "githubtemplaterust"
+include = ["/src/", "/tests/", "/README.md", "/LICENSE"]
+
+[lib]
+name = "githubtemplaterust"
+path = "src/lib.rs"
+
+[[bin]]
+name = "githubtemplaterust"
+path = "src/main.rs"
+
+[[bin]]
+name = "templaterust"
+path = "src/bin/templaterust.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-width = "0.2"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
