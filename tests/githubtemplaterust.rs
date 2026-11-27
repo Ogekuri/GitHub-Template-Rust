@@ -416,6 +416,8 @@ fn expected_help() -> String {
         "  --print-raw - Print the exact bytes of the configuration JSON file.".to_owned(),
         String::new(),
         "Options:".to_owned(),
+        "  --dev       - With --upgrade: install from the GitHub development source (alias of --develop)."
+            .to_owned(),
         "  --develop   - With --upgrade: install from the GitHub development source.".to_owned(),
         "  --force     - With --upgrade: force full re-download and reinstallation.".to_owned(),
     ]
@@ -794,10 +796,19 @@ fn test_section_lookup_public_api() {
 ///        argv selection of every upgrade variant.
 #[test]
 fn test_upgrade_command_variants_match_srs_literals() {
-    let crates_io = "cargo install githubtemplaterust --force";
-    let develop = "cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop";
+    let crates_io = "cargo install githubtemplaterust";
+    let crates_io_forced = "cargo install githubtemplaterust --force";
+    let develop =
+        "cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop";
+    let develop_forced =
+        "cargo install --force --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop";
     assert_eq!(management::UPGRADE_COMMAND.join(" "), crates_io);
+    assert_eq!(management::UPGRADE_FORCE_COMMAND.join(" "), crates_io_forced);
     assert_eq!(management::UPGRADE_DEVELOP_COMMAND.join(" "), develop);
+    assert_eq!(
+        management::UPGRADE_DEVELOP_FORCE_COMMAND.join(" "),
+        develop_forced
+    );
     assert_eq!(
         management::UNINSTALL_COMMAND.join(" "),
         "cargo uninstall githubtemplaterust"
@@ -808,10 +819,13 @@ fn test_upgrade_command_variants_match_srs_literals() {
     );
     assert_eq!(
         management::upgrade_command(false, true).join(" "),
-        crates_io
+        crates_io_forced
     );
     assert_eq!(management::upgrade_command(true, false).join(" "), develop);
-    assert_eq!(management::upgrade_command(true, true).join(" "), develop);
+    assert_eq!(
+        management::upgrade_command(true, true).join(" "),
+        develop_forced
+    );
     assert_eq!(management::is_linux(), cfg!(target_os = "linux"));
 }
 
@@ -962,12 +976,13 @@ fn test_ver_report_marks_failed_sources_unknown_with_red_notes() {
     }
 }
 
-/// @brief REQ-003, REQ-005, REQ-032, REQ-035, REQ-036, REQ-037 (TST-003): the
-///        exact cargo argv executes on Linux and its exit code propagates.
+/// @brief REQ-003, REQ-005, REQ-032, REQ-034, REQ-035, REQ-036, REQ-037
+///        (TST-003): the exact cargo argv executes on Linux, its exit code
+///        propagates, and `--dev` selects the same argv as `--develop`.
 #[test]
 fn test_upgrade_and_uninstall_on_linux_execute_exact_cargo_commands() {
     let sandbox = TempDir::new("linux");
-    let cases: [(&[&str], Vec<String>); 5] = [
+    let cases: [(&[&str], Vec<String>); 7] = [
         (
             &["--upgrade"],
             management::UPGRADE_COMMAND
@@ -977,7 +992,7 @@ fn test_upgrade_and_uninstall_on_linux_execute_exact_cargo_commands() {
         ),
         (
             &["--upgrade", "--force"],
-            management::UPGRADE_COMMAND
+            management::UPGRADE_FORCE_COMMAND
                 .iter()
                 .map(|t| (*t).to_owned())
                 .collect(),
@@ -990,8 +1005,22 @@ fn test_upgrade_and_uninstall_on_linux_execute_exact_cargo_commands() {
                 .collect(),
         ),
         (
-            &["--upgrade", "--develop", "--force"],
+            &["--upgrade", "--dev"],
             management::UPGRADE_DEVELOP_COMMAND
+                .iter()
+                .map(|t| (*t).to_owned())
+                .collect(),
+        ),
+        (
+            &["--upgrade", "--develop", "--force"],
+            management::UPGRADE_DEVELOP_FORCE_COMMAND
+                .iter()
+                .map(|t| (*t).to_owned())
+                .collect(),
+        ),
+        (
+            &["--upgrade", "--dev", "--force"],
+            management::UPGRADE_DEVELOP_FORCE_COMMAND
                 .iter()
                 .map(|t| (*t).to_owned())
                 .collect(),
@@ -1021,8 +1050,8 @@ fn test_upgrade_and_uninstall_on_linux_execute_exact_cargo_commands() {
 #[test]
 fn test_upgrade_and_uninstall_on_non_linux_print_manual_without_execution() {
     let sandbox = TempDir::new("non-linux");
-    let cases: [(&[&str], &str, &str); 5] = [
-        (&["--upgrade"][..], "--upgrade", "cargo install githubtemplaterust --force"),
+    let cases: [(&[&str], &str, &str); 7] = [
+        (&["--upgrade"][..], "--upgrade", "cargo install githubtemplaterust"),
         (
             &["--upgrade", "--force"],
             "--upgrade",
@@ -1031,12 +1060,22 @@ fn test_upgrade_and_uninstall_on_non_linux_print_manual_without_execution() {
         (
             &["--upgrade", "--develop"],
             "--upgrade",
-            "cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop",
+            "cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop",
+        ),
+        (
+            &["--upgrade", "--dev"],
+            "--upgrade",
+            "cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop",
         ),
         (
             &["--upgrade", "--develop", "--force"],
             "--upgrade",
-            "cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop",
+            "cargo install --force --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop",
+        ),
+        (
+            &["--upgrade", "--dev", "--force"],
+            "--upgrade",
+            "cargo install --force --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop",
         ),
         (
             &["--uninstall"],
@@ -1072,15 +1111,17 @@ fn test_upgrade_spawn_failure_reports_diagnostic() {
     assert!(outcome.stderr.starts_with("Error: cannot execute cargo: "));
 }
 
-/// @brief REQ-034, REQ-038 (TST-014): `--develop` and `--force` alone fall
-///        back to the help screen without any upgrade dispatch.
+/// @brief REQ-034, REQ-038 (TST-014): `--dev`, `--develop`, and `--force`
+///        alone fall back to the help screen without any upgrade dispatch.
 #[test]
 fn test_develop_or_force_alone_falls_back_to_help_without_upgrade() {
     let sandbox = TempDir::new("modifiers");
     for args in [
+        &["--dev"][..],
         &["--develop"][..],
         &["--force"][..],
         &["--force", "--develop"][..],
+        &["--force", "--dev"][..],
     ] {
         let mut runtime = gated_runtime(&sandbox.home());
         runtime.linux = true;
@@ -2215,14 +2256,17 @@ fn test_cargo_manifest_declares_targets_and_metadata() {
 fn test_readme_command_and_configuration_documentation_contract() {
     let readme = fixture("README.md");
     for row in [
-        "| `--upgrade` | `cargo install githubtemplaterust --force` |",
+        "| `--upgrade` | `cargo install githubtemplaterust` |",
         "| `--upgrade --force` | `cargo install githubtemplaterust --force` |",
-        "| `--upgrade --develop` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |",
-        "| `--upgrade --develop --force` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |",
+        "| `--upgrade --develop` | `cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop` |",
+        "| `--upgrade --develop --force` | `cargo install --force --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop` |",
     ] {
         assert!(readme.contains(row), "missing row: {row}");
     }
     assert!(readme.contains("cargo uninstall githubtemplaterust"));
+    assert!(readme.contains(
+        "  --dev       - With --upgrade: install from the GitHub development source (alias of --develop)."
+    ));
     assert!(readme.contains(&format!("({VERSION})")));
     assert!(readme.contains("cargo install githubtemplaterust\n"));
     assert!(readme.contains("## Install from crates.io (primary method)"));

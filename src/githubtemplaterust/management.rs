@@ -17,33 +17,57 @@ use super::core::Runtime;
 /// @brief Canonical program name used across help text and cargo commands.
 pub const PROGRAM_NAME: &str = "githubtemplaterust";
 
-/// @brief Development source repository of the `--develop` upgrade variants (REQ-032).
-pub const DEVELOP_REPOSITORY_URL: &str = "https://github.com/Ogekuri/GitHub-Template-Rust.git";
+/// @brief Development source repository of the `--dev`/`--develop` upgrade variants (REQ-032).
+pub const DEVELOP_REPOSITORY_URL: &str = "https://github.com/Ogekuri/GitHub-Template-Rust";
 
-/// @brief Development branch installed by the `--develop` upgrade variants (REQ-032).
+/// @brief Development branch installed by the `--dev`/`--develop` upgrade variants (REQ-032).
 pub const DEVELOP_BRANCH: &str = "develop";
 
 /// @brief Exact `cargo install` argv executed on Linux by `--upgrade`
 ///        without `--force` (REQ-003).
 /// @details `' '.join(UPGRADE_COMMAND)` equals the literal string mandated
 ///          by REQ-003 and is printed verbatim as the manual command on
-///          non-Linux platforms (REQ-004). Source resolves from crates.io;
-///          `cargo install --force` subsumes the full re-download and
-///          reinstallation semantics, so the plain and forced crates.io
-///          variants share one identical argv (A-16, REQ-037).
-pub const UPGRADE_COMMAND: [&str; 4] = ["cargo", "install", PROGRAM_NAME, "--force"];
+///          non-Linux platforms (REQ-004). Source resolves from crates.io
+///          without any forcing flag (REQ-037); the forced crates.io
+///          variant appends one `--force` flag (REQ-035, A-16).
+pub const UPGRADE_COMMAND: [&str; 3] = ["cargo", "install", PROGRAM_NAME];
 
 /// @brief Exact `cargo install` argv executed on Linux by
-///        `--upgrade --develop` without `--force` (REQ-032).
+///        `--upgrade --force` (REQ-035).
+/// @details `' '.join(UPGRADE_FORCE_COMMAND)` equals the literal string
+///          mandated by REQ-035 and is printed verbatim as the manual
+///          command on non-Linux platforms (REQ-004). The argv extends
+///          `UPGRADE_COMMAND` with one `--force` flag triggering the full
+///          re-download and reinstallation (A-16, REQ-037).
+pub const UPGRADE_FORCE_COMMAND: [&str; 4] = ["cargo", "install", PROGRAM_NAME, "--force"];
+
+/// @brief Exact `cargo install` argv executed on Linux by
+///        `--upgrade --dev` or `--upgrade --develop` without `--force` (REQ-032).
 /// @details `' '.join(UPGRADE_DEVELOP_COMMAND)` equals the literal string
 ///          mandated by REQ-032 and is printed verbatim as the manual
 ///          command on non-Linux platforms (REQ-033). Source resolves from
-///          the head of the GitHub `develop` branch; the same argv serves
-///          the forced variant (REQ-036, A-16).
-pub const UPGRADE_DEVELOP_COMMAND: [&str; 8] = [
+///          the head of the GitHub `develop` branch without any forcing
+///          flag (REQ-037); the forced develop variant appends one
+///          `--force` flag (REQ-036, A-16).
+pub const UPGRADE_DEVELOP_COMMAND: [&str; 6] = [
     "cargo",
     "install",
-    PROGRAM_NAME,
+    "--git",
+    DEVELOP_REPOSITORY_URL,
+    "--branch",
+    DEVELOP_BRANCH,
+];
+
+/// @brief Exact `cargo install` argv executed on Linux by
+///        `--upgrade --dev --force` or `--upgrade --develop --force` (REQ-036).
+/// @details `' '.join(UPGRADE_DEVELOP_FORCE_COMMAND)` equals the literal
+///          string mandated by REQ-036 and is printed verbatim as the
+///          manual command on non-Linux platforms (REQ-033). The argv
+///          extends `UPGRADE_DEVELOP_COMMAND` with one `--force` flag
+///          placed after `install` (A-16, REQ-037).
+pub const UPGRADE_DEVELOP_FORCE_COMMAND: [&str; 7] = [
+    "cargo",
+    "install",
     "--force",
     "--git",
     DEVELOP_REPOSITORY_URL,
@@ -91,8 +115,9 @@ pub fn help_entry(flag: &str, description: &str) -> String {
 ///          installed version (A-01); the `Management Commands:` section
 ///          lists every management command, the `Configuration Commands:`
 ///          section lists every configuration command (A-02, REQ-039), and
-///          the `Options:` section documents the `--develop` and `--force`
-///          modifiers of `--upgrade`. Complexity: O(1).
+///          the `Options:` section documents the `--dev` and `--develop`
+///          source modifiers and the `--force` modifier of `--upgrade`
+///          (REQ-034). Complexity: O(1).
 /// @param version Installed version in `x.y.z` format.
 /// @return Help text without trailing newline; the caller prints it.
 /// @satisfies REQ-001 REQ-039 A-01 A-02
@@ -135,6 +160,10 @@ pub fn build_help_text(version: &str) -> String {
     ];
     let option_entries = [
         help_entry(
+            "--dev",
+            "With --upgrade: install from the GitHub development source (alias of --develop).",
+        ),
+        help_entry(
             "--develop",
             "With --upgrade: install from the GitHub development source.",
         ),
@@ -159,22 +188,25 @@ pub fn build_help_text(version: &str) -> String {
 }
 
 /// @brief Select the exact upgrade argv for the requested variant.
-/// @details Mapping mandated by the SRS: `(false, false)` and
-///          `(false, true)` yield `UPGRADE_COMMAND` (REQ-003, REQ-035,
-///          A-16); `(true, false)` and `(true, true)` yield
-///          `UPGRADE_DEVELOP_COMMAND` (REQ-032, REQ-036). The forcing
+/// @details Mapping mandated by the SRS: `(false, false)` yields
+///          `UPGRADE_COMMAND` (REQ-003); `(false, true)` yields
+///          `UPGRADE_FORCE_COMMAND` (REQ-035, A-16); `(true, false)` yields
+///          `UPGRADE_DEVELOP_COMMAND` (REQ-032); `(true, true)` yields
+///          `UPGRADE_DEVELOP_FORCE_COMMAND` (REQ-036, A-16). The forcing
 ///          behavior applies only to the `--force` variants; the
-///          non-forced variants run the same upgrading argv without any
+///          non-forced variants run their upgrading argv without any
 ///          additional forcing flag (REQ-037). Complexity: O(1).
-/// @param develop `true` selects the GitHub development source.
+/// @param develop `true` selects the GitHub development source; `--dev`
+///        and `--develop` reach this selector as equivalent flags (REQ-034).
 /// @param force `true` selects the forced reinstallation variant.
 /// @return Exact argv of the requested upgrade variant.
-/// @satisfies REQ-003 REQ-032 REQ-035 REQ-036 REQ-037 A-16
-pub fn upgrade_command(develop: bool, _force: bool) -> &'static [&'static str] {
-    if develop {
-        &UPGRADE_DEVELOP_COMMAND
-    } else {
-        &UPGRADE_COMMAND
+/// @satisfies REQ-003 REQ-032 REQ-034 REQ-035 REQ-036 REQ-037 A-16
+pub fn upgrade_command(develop: bool, force: bool) -> &'static [&'static str] {
+    match (develop, force) {
+        (true, false) => &UPGRADE_DEVELOP_COMMAND,
+        (true, true) => &UPGRADE_DEVELOP_FORCE_COMMAND,
+        (false, true) => &UPGRADE_FORCE_COMMAND,
+        (false, false) => &UPGRADE_COMMAND,
     }
 }
 
@@ -211,14 +243,15 @@ fn manual_fallback(flag: &str, command: &[&str]) -> String {
 ///          REQ-033). An unspawnable `cargo` binary yields a stderr
 ///          diagnostic and exit code `1`.
 /// @param runtime Side-effect boundary providing platform detection and process spawn.
-/// @param develop `true` selects the GitHub development source (`--upgrade --develop`).
+/// @param develop `true` selects the GitHub development source (`--upgrade --dev`
+///        or `--upgrade --develop`, REQ-034).
 /// @param force `true` selects the forced full re-download and reinstallation variant.
 /// @param out Writer receiving the manual fallback on non-Linux platforms.
 /// @param err Writer receiving the spawn diagnostic.
 /// @return `0` on manual fallback or successful child process; otherwise
 ///         the child exit code, or `1` when the child cannot spawn.
 /// @exception io::Error When a writer fails.
-/// @satisfies REQ-003 REQ-004 REQ-032 REQ-033 REQ-035 REQ-036 REQ-037 CTN-009
+/// @satisfies REQ-003 REQ-004 REQ-032 REQ-033 REQ-034 REQ-035 REQ-036 REQ-037 CTN-009
 pub fn cmd_upgrade(
     runtime: &mut dyn Runtime,
     develop: bool,

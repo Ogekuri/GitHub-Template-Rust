@@ -8,7 +8,7 @@ paths only; no line numbers. Process IDs are stable.
 | ID | Type | Parent process | Role | Entrypoint symbol(s) | Defining file(s) |
 | --- | --- | --- | --- | --- | --- |
 | `PROC:main` | process | none (user shell or `scripts/templaterust.sh`) | CLI application process: gated version check followed by management-command and configuration-CLI dispatch | `main` (binary `githubtemplaterust`), `main` (binary `templaterust`), both calling `run` | `src/main.rs`, `src/bin/templaterust.rs`, `src/lib.rs`, `src/githubtemplaterust/core.rs`, `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/version_check.rs`, `src/githubtemplaterust/colors.rs`, `src/githubtemplaterust/config.rs`, `src/githubtemplaterust/config_render.rs` |
-| `PROC:cargo-manage` | process | `PROC:main` | Transient external `cargo` child process executing the crates.io upgrade, the develop upgrade, or the uninstall (Linux only) | cargo CLI argv from `UPGRADE_COMMAND`, `UPGRADE_DEVELOP_COMMAND`, or `UNINSTALL_COMMAND` | `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/core.rs` |
+| `PROC:cargo-manage` | process | `PROC:main` | Transient external `cargo` child process executing the crates.io upgrade, the develop upgrade, or the uninstall (Linux only) | cargo CLI argv from `UPGRADE_COMMAND`, `UPGRADE_FORCE_COMMAND`, `UPGRADE_DEVELOP_COMMAND`, `UPGRADE_DEVELOP_FORCE_COMMAND`, or `UNINSTALL_COMMAND` | `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/core.rs` |
 
 Threads: `PROC:main` — no explicit threads detected. `PROC:cargo-manage` —
 external toolchain process, no threads declared under `src/`.
@@ -29,7 +29,7 @@ external toolchain process, no threads declared under `src/`.
   `version_check:disable-version-check` equals `yes` (`--ver` and
   `--version` run the dual-source report instead, independent of the
   switch and of the gate); then the help screen, the version report,
-  `--upgrade` with the `--develop` and `--force` modifiers,
+  `--upgrade` with the `--dev`/`--develop` and `--force` modifiers,
   `--uninstall`, or one of the configuration commands is handled; the
   process terminates with the dispatch exit code. An I/O failure of a
   writer prints `Error: <cause>` on stderr and yields exit code `1`.
@@ -273,11 +273,13 @@ external toolchain process, no threads declared under `src/`.
 ### PROC:cargo-manage
 
 - Entrypoint(s): external `cargo` executable addressed through
-  `SystemRuntime::run_command`; argv `cargo install githubtemplaterust
-  --force` (REQ-003, REQ-035), argv `cargo install githubtemplaterust
-  --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git
-  --branch develop` (REQ-032, REQ-036), or argv `cargo uninstall
-  githubtemplaterust` (REQ-005).
+  `SystemRuntime::run_command`; argv `cargo install githubtemplaterust`
+  (REQ-003), argv `cargo install githubtemplaterust --force` (REQ-035),
+  argv `cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust
+  --branch develop` (REQ-032, selected by `--dev` or `--develop`, REQ-034),
+  argv `cargo install --force --git
+  https://github.com/Ogekuri/GitHub-Template-Rust --branch develop`
+  (REQ-036), or argv `cargo uninstall githubtemplaterust` (REQ-005).
 - Lifecycle/trigger: spawned by `PROC:main` only when `is_linux()` is true
   and the user passed `--upgrade` or `--uninstall`; standard streams are
   inherited; the process runs to completion and its exit code propagates
@@ -303,5 +305,5 @@ external toolchain process, no threads declared under `src/`.
 | 7 | `PROC:main` -> filesystem (configuration) | JSON file read (strict and tolerant loaders); atomic write through an exclusive same-directory temporary file, fsync, mode preservation, and rename; raw byte read | `$HOME/.config/githubtemplaterust/config.json` | sparse schema JSON object holding only the non-default overrides of the `version_check` section with the `disable-version-check` Selection (REQ-042, REQ-049 to REQ-051); an all-default configuration and the bootstrap file persist as `{}` (REQ-051, REQ-052); two-space indentation and trailing newline after `--set` or `--unset`; exact bytes for `--print-raw` (DES-014, REQ-021) | `src/githubtemplaterust/config.rs`, `src/githubtemplaterust/config_render.rs`, `src/githubtemplaterust/core.rs` |
 | 8 | `PROC:main` -> stdout | locked `std::io::Stdout` writer, optionally with ANSI SGR prefixes (bright green 92, bright red 91) and reset | console stdout | help screen (REQ-001); three-row aligned version report (REQ-027); availability and failure notifications (REQ-012, REQ-014); non-Linux warning plus manual command (REQ-004, REQ-006); one compact JSON document for `--get` (REQ-016); box-drawing trees for `--print` and `--info` (REQ-019, REQ-020); raw file bytes for `--print-raw` (REQ-021) | `src/githubtemplaterust/core.rs`, `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/version_check.rs`, `src/githubtemplaterust/colors.rs`, `src/githubtemplaterust/config.rs`, `src/githubtemplaterust/config_render.rs` |
 | 9 | `PROC:main` -> stderr | locked `std::io::Stderr` writer | console stderr | `Error: <diagnostic>` configuration diagnostics with exit status 1 (REQ-023); spawn failure diagnostic; writer failure diagnostic | `src/githubtemplaterust/core.rs`, `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/config.rs`, `src/githubtemplaterust/config_render.rs` |
-| 10 | `PROC:main` -> `PROC:cargo-manage` | child-process spawn through `std::process::Command::status`, standard streams inherited | `cargo` executable resolved on `PATH` | argv `UPGRADE_COMMAND`, `UPGRADE_DEVELOP_COMMAND`, or `UNINSTALL_COMMAND`; child exit code returned to `PROC:main` (REQ-003, REQ-005, REQ-032, REQ-035, REQ-036) | `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/core.rs` |
+| 10 | `PROC:main` -> `PROC:cargo-manage` | child-process spawn through `std::process::Command::status`, standard streams inherited | `cargo` executable resolved on `PATH` | argv `UPGRADE_COMMAND`, `UPGRADE_FORCE_COMMAND`, `UPGRADE_DEVELOP_COMMAND`, `UPGRADE_DEVELOP_FORCE_COMMAND`, or `UNINSTALL_COMMAND`; child exit code returned to `PROC:main` (REQ-003, REQ-005, REQ-032, REQ-034, REQ-035, REQ-036) | `src/githubtemplaterust/management.rs`, `src/githubtemplaterust/core.rs` |
 | 11 | `PROC:main` -> process termination | `std::process::exit` | operating system process exit | dispatch exit code (`0`, child exit code, or `1`) | `src/main.rs`, `src/bin/templaterust.rs`, `src/githubtemplaterust/core.rs` |

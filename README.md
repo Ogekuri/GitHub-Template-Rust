@@ -95,7 +95,7 @@ Install through plain cargo from a git source or a local checkout:
 
 ```bash
 # Install from the development branch of the GitHub repository
-cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop
+cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop
 
 # Install from a local clone
 cargo install githubtemplaterust --force --path .
@@ -107,9 +107,10 @@ A dedicated, non-primary distribution channel hosts intermediate and test releas
 
 ```bash
 # Install from the GitHub repository
-cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop
+cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop
 
-# Upgrade to the head of the GitHub develop branch
+# Upgrade to the head of the GitHub develop branch (`--dev` is an alias of `--develop`)
+githubtemplaterust --upgrade --dev
 githubtemplaterust --upgrade --develop
 
 # Forced full re-download and reinstallation variants
@@ -117,7 +118,7 @@ githubtemplaterust --upgrade --force
 githubtemplaterust --upgrade --develop --force
 ```
 
-`--upgrade --develop` always installs the head of the GitHub `develop` branch. The `--ver` report shows the GitHub release channel in the `Latest @ GitHub` row, which comes from the latest release tag of any branch and can therefore differ from the `develop` head.
+`--upgrade --dev` and `--upgrade --develop` always install the head of the GitHub `develop` branch. The `--ver` report shows the GitHub release channel in the `Latest @ GitHub` row, which comes from the latest release tag of any branch and can therefore differ from the `develop` head.
 
 ## Run locally from the repository
 
@@ -150,6 +151,7 @@ Configuration Commands:
   --print-raw - Print the exact bytes of the configuration JSON file.
 
 Options:
+  --dev       - With --upgrade: install from the GitHub development source (alias of --develop).
   --develop   - With --upgrade: install from the GitHub development source.
   --force     - With --upgrade: force full re-download and reinstallation.
 ```
@@ -170,12 +172,12 @@ A failed source prints `unknown (<reason>)` in place of the version, with a brig
 
 | Command | Executed command |
 | --- | --- |
-| `--upgrade` | `cargo install githubtemplaterust --force` |
+| `--upgrade` | `cargo install githubtemplaterust` |
 | `--upgrade --force` | `cargo install githubtemplaterust --force` |
-| `--upgrade --develop` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |
-| `--upgrade --develop --force` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |
+| `--upgrade --develop` | `cargo install --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop` |
+| `--upgrade --develop --force` | `cargo install --force --git https://github.com/Ogekuri/GitHub-Template-Rust --branch develop` |
 
-`cargo install --force` subsumes the full re-download and reinstallation semantics, so the plain and the forced crates.io variants share one identical command. On non-Linux operating systems nothing is executed: the tool prints a warning and the matching manual command from the table. `--develop` and `--force` are accepted exclusively as `--upgrade` modifiers; any other combination falls back to the normal dispatch behavior.
+Every forced variant executes its non-forced argv with one additional `--force` flag (A-16), and `--upgrade --dev` selects the same argv as `--upgrade --develop`. On non-Linux operating systems nothing is executed: the tool prints a warning and the matching manual command from the table. `--dev` and `--develop` are accepted exclusively as `--upgrade` modifiers; any other combination falls back to the normal dispatch behavior.
 
 ### `--uninstall` (Linux)
 

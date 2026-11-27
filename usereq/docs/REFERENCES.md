@@ -972,7 +972,7 @@ and report one diagnostic with exit 1 (REQ-023).
 
 ---
 
-# core.rs | Rust | 326L | 27 symbols | 6 imports | 131 comments
+# core.rs | Rust | 333L | 27 symbols | 6 imports | 132 comments
 > Path: `src/githubtemplaterust/core.rs`
 
 ## Imports
@@ -1105,15 +1105,16 @@ Complexity: O(1).
 - @param transport Adapter owned by the caller frame.
 - @return Environment bound to `transport`.
 
-### fn `pub fn dispatch(` (L238-298)
+### fn `pub fn dispatch(` (L239-305)
 - @brief Execute the gated version check, then dispatch commands.
 - @details Dispatch order: `--help` or no arguments yield the help
 screen; `--ver` or `--version` yield the aligned three-row
 version report fetching crates.io and GitHub with the gate
 bypassed (REQ-002, REQ-027 to REQ-031); then `--upgrade`,
-optionally with the `--develop` source modifier selecting the
-GitHub development source (REQ-032 to REQ-034) and the
-`--force` auxiliary modifier forcing the full re-download and
+optionally with the `--dev` or `--develop` source modifier
+(equivalent selectors, REQ-034) selecting the GitHub
+development source (REQ-032, REQ-033) and the `--force`
+auxiliary modifier forcing the full re-download and
 reinstallation (REQ-035 to REQ-038); then `--uninstall`; then
 the additive configuration CLI commands `--get`, `--set`,
 `--unset`, `--print-raw`, `--print`, `--info` (PRJ-006);
@@ -1138,7 +1139,7 @@ failures (REQ-023).
 - @exception io::Error When a writer fails.
 - @satisfies REQ-001 REQ-002 REQ-007 REQ-016 REQ-017 REQ-018 REQ-019 REQ-020 REQ-021 REQ-027 REQ-028 REQ-029 REQ-030 REQ-031 REQ-032 REQ-033 REQ-034 REQ-035 REQ-036 REQ-037 REQ-038 REQ-042 REQ-043 REQ-044 REQ-045 A-06 PRJ-006
 
-### fn `pub fn run() -> i32` (L308-326)
+### fn `pub fn run() -> i32` (L315-333)
 - @brief Execute the CLI with the process arguments and the real I/O boundary.
 - @details Collects the process arguments (non-UTF-8 arguments are
 converted lossily), binds `SystemRuntime`, locks the process
@@ -1176,13 +1177,13 @@ exit code `1`. Complexity: O(argument count) plus dispatch cost.
 |`RuntimeTransport`|impl|priv|181-189|impl Transport for RuntimeTransport<'_>|
 |`RuntimeTransport.fetch`|fn|priv|186-188|fn fetch(&mut self, target: FetchTarget) -> Result<String...|
 |`check_environment`|fn|priv|197-205|fn check_environment<'a>(transport: &'a mut RuntimeTransp...|
-|`dispatch`|fn|pub|238-298|pub fn dispatch(|
-|`run`|fn|pub|308-326|pub fn run() -> i32|
+|`dispatch`|fn|pub|239-305|pub fn dispatch(|
+|`run`|fn|pub|315-333|pub fn run() -> i32|
 
 
 ---
 
-# management.rs | Rust | 288L | 16 symbols | 2 imports | 132 comments
+# management.rs | Rust | 321L | 18 symbols | 2 imports | 150 comments
 > Path: `src/githubtemplaterust/management.rs`
 
 ## Imports
@@ -1195,17 +1196,19 @@ use super::core::Runtime;
 
 - const `pub const PROGRAM_NAME: &str = "githubtemplaterust";` (L18)
 - @brief Canonical program name used across help text and cargo commands.
-- const `pub const DEVELOP_REPOSITORY_URL: &str = "https://github.com/Ogekuri/GitHub-Template-Rust.git";` (L21)
-- @brief Development source repository of the `--develop` upgrade variants (REQ-032).
+- const `pub const DEVELOP_REPOSITORY_URL: &str = "https://github.com/Ogekuri/GitHub-Template-Rust";` (L21)
+- @brief Development source repository of the `--dev`/`--develop` upgrade variants (REQ-032).
 - const `pub const DEVELOP_BRANCH: &str = "develop";` (L24)
-- @brief Development branch installed by the `--develop` upgrade variants (REQ-032).
-- const `pub const UPGRADE_COMMAND: [&str; 4] = ["cargo", "install", PROGRAM_NAME, "--force"];` (L34)
-- const `pub const UPGRADE_DEVELOP_COMMAND: [&str; 8] = [` (L43)
-- const `pub const UNINSTALL_COMMAND: [&str; 3] = ["cargo", "uninstall", PROGRAM_NAME];` (L58)
-- const `const FLAG_COLUMN_WIDTH: usize = 11;` `priv` (L63)
-### fn `pub fn is_linux() -> bool` (L73-75)
+- @brief Development branch installed by the `--dev`/`--develop` upgrade variants (REQ-032).
+- const `pub const UPGRADE_COMMAND: [&str; 3] = ["cargo", "install", PROGRAM_NAME];` (L33)
+- const `pub const UPGRADE_FORCE_COMMAND: [&str; 4] = ["cargo", "install", PROGRAM_NAME, "--force"];` (L42)
+- const `pub const UPGRADE_DEVELOP_COMMAND: [&str; 6] = [` (L52)
+- const `pub const UPGRADE_DEVELOP_FORCE_COMMAND: [&str; 7] = [` (L68)
+- const `pub const UNINSTALL_COMMAND: [&str; 3] = ["cargo", "uninstall", PROGRAM_NAME];` (L82)
+- const `const FLAG_COLUMN_WIDTH: usize = 11;` `priv` (L87)
+### fn `pub fn is_linux() -> bool` (L97-99)
 
-### fn `pub fn help_entry(flag: &str, description: &str) -> String` (L85-87)
+### fn `pub fn help_entry(flag: &str, description: &str) -> String` (L109-111)
 - @brief Render one aligned help-screen entry line.
 - @details Pads the flag column to `FLAG_COLUMN_WIDTH` characters, then
 appends the dash separator and the description, matching the
@@ -1215,33 +1218,36 @@ REQ-001 template alignment byte for byte. Complexity: O(n).
 - @return Line shaped ` <flag padded to 10> - <description>`.
 - @satisfies REQ-001 REQ-039
 
-### fn `pub fn build_help_text(version: &str) -> String` (L99-159)
+### fn `pub fn build_help_text(version: &str) -> String` (L124-188)
 - @brief Render the full help screen text (REQ-001 template).
 - @details The literal `(x.y.z)` slot of the template receives the
 installed version (A-01); the `Management Commands:` section
 lists every management command, the `Configuration Commands:`
 section lists every configuration command (A-02, REQ-039), and
-the `Options:` section documents the `--develop` and `--force`
-modifiers of `--upgrade`. Complexity: O(1).
+the `Options:` section documents the `--dev` and `--develop`
+source modifiers and the `--force` modifier of `--upgrade`
+(REQ-034). Complexity: O(1).
 - @param version Installed version in `x.y.z` format.
 - @return Help text without trailing newline; the caller prints it.
 - @satisfies REQ-001 REQ-039 A-01 A-02
 
-### fn `pub fn upgrade_command(develop: bool, _force: bool) -> &'static [&'static str]` (L173-179)
+### fn `pub fn upgrade_command(develop: bool, force: bool) -> &'static [&'static str]` (L204-211)
 - @brief Select the exact upgrade argv for the requested variant.
-- @details Mapping mandated by the SRS: `(false, false)` and
-`(false, true)` yield `UPGRADE_COMMAND` (REQ-003, REQ-035,
-A-16); `(true, false)` and `(true, true)` yield
-`UPGRADE_DEVELOP_COMMAND` (REQ-032, REQ-036). The forcing
+- @details Mapping mandated by the SRS: `(false, false)` yields
+`UPGRADE_COMMAND` (REQ-003); `(false, true)` yields
+`UPGRADE_FORCE_COMMAND` (REQ-035, A-16); `(true, false)` yields
+`UPGRADE_DEVELOP_COMMAND` (REQ-032); `(true, true)` yields
+`UPGRADE_DEVELOP_FORCE_COMMAND` (REQ-036, A-16). The forcing
 behavior applies only to the `--force` variants; the
-non-forced variants run the same upgrading argv without any
+non-forced variants run their upgrading argv without any
 additional forcing flag (REQ-037). Complexity: O(1).
-- @param develop `true` selects the GitHub development source.
+- @param develop `true` selects the GitHub development source; `--dev`
+and `--develop` reach this selector as equivalent flags (REQ-034).
 - @param force `true` selects the forced reinstallation variant.
 - @return Exact argv of the requested upgrade variant.
-- @satisfies REQ-003 REQ-032 REQ-035 REQ-036 REQ-037 A-16
+- @satisfies REQ-003 REQ-032 REQ-034 REQ-035 REQ-036 REQ-037 A-16
 
-### fn `pub fn print_help(version: &str, out: &mut dyn Write) -> io::Result<i32>` (L187-190)
+### fn `pub fn print_help(version: &str, out: &mut dyn Write) -> io::Result<i32>` (L219-222)
 - @brief Print the full help screen to the output writer.
 - @param version Installed version in `x.y.z` format.
 - @param out Writer receiving the help screen plus one trailing newline.
@@ -1249,7 +1255,7 @@ additional forcing flag (REQ-037). Complexity: O(1).
 - @exception io::Error When the writer fails.
 - @satisfies REQ-001 PRJ-005
 
-### fn `fn manual_fallback(flag: &str, command: &[&str]) -> String` `priv` (L198-203)
+### fn `fn manual_fallback(flag: &str, command: &[&str]) -> String` `priv` (L230-235)
 - @brief Render the non-Linux manual fallback of one management command.
 - @details Two lines: the warning naming the flag, then the exact manual
 command of the requested variant (REQ-004, REQ-006, REQ-033).
@@ -1257,7 +1263,7 @@ command of the requested variant (REQ-004, REQ-006, REQ-033).
 - @param command Exact argv whose space-joined form is printed as manual command.
 - @return Warning line and manual-command line, each newline-terminated.
 
-### fn `pub fn cmd_upgrade(` (L222-231)
+### fn `pub fn cmd_upgrade(` (L255-264)
 - @brief Upgrade the installed binary through `cargo install` on Linux.
 - @details On Linux the exact argv selected by `develop` and `force`
 executes as a child process with inherited standard streams
@@ -1267,16 +1273,17 @@ plus the matching manual command print instead (REQ-004,
 REQ-033). An unspawnable `cargo` binary yields a stderr
 diagnostic and exit code `1`.
 - @param runtime Side-effect boundary providing platform detection and process spawn.
-- @param develop `true` selects the GitHub development source (`--upgrade --develop`).
+- @param develop `true` selects the GitHub development source (`--upgrade --dev`
+or `--upgrade --develop`, REQ-034).
 - @param force `true` selects the forced full re-download and reinstallation variant.
 - @param out Writer receiving the manual fallback on non-Linux platforms.
 - @param err Writer receiving the spawn diagnostic.
 - @return `0` on manual fallback or successful child process; otherwise
 the child exit code, or `1` when the child cannot spawn.
 - @exception io::Error When a writer fails.
-- @satisfies REQ-003 REQ-004 REQ-032 REQ-033 REQ-035 REQ-036 REQ-037 CTN-009
+- @satisfies REQ-003 REQ-004 REQ-032 REQ-033 REQ-034 REQ-035 REQ-036 REQ-037 CTN-009
 
-### fn `pub fn cmd_uninstall(` (L247-253)
+### fn `pub fn cmd_uninstall(` (L280-286)
 - @brief Uninstall the binary through `cargo uninstall` on Linux.
 - @details On Linux the exact `UNINSTALL_COMMAND` argv executes as a
 child process with inherited standard streams and its exit
@@ -1292,7 +1299,7 @@ the child exit code, or `1` when the child cannot spawn.
 - @exception io::Error When a writer fails.
 - @satisfies REQ-005 REQ-006 CTN-009
 
-### fn `fn run_management_command(` `priv` (L270-288)
+### fn `fn run_management_command(` `priv` (L303-321)
 - @brief Execute one management command through the platform gate.
 - @details Shared worker of `cmd_upgrade` and `cmd_uninstall`: non-Linux
 platforms print the manual fallback and return `0`; Linux
@@ -1315,19 +1322,21 @@ the child exit code, or `1` when the child cannot spawn.
 |`PROGRAM_NAME`|const|pub|18||
 |`DEVELOP_REPOSITORY_URL`|const|pub|21||
 |`DEVELOP_BRANCH`|const|pub|24||
-|`UPGRADE_COMMAND`|const|pub|34||
-|`UPGRADE_DEVELOP_COMMAND`|const|pub|43||
-|`UNINSTALL_COMMAND`|const|pub|58||
-|`FLAG_COLUMN_WIDTH`|const|priv|63||
-|`is_linux`|fn|pub|73-75|pub fn is_linux() -> bool|
-|`help_entry`|fn|pub|85-87|pub fn help_entry(flag: &str, description: &str) -> String|
-|`build_help_text`|fn|pub|99-159|pub fn build_help_text(version: &str) -> String|
-|`upgrade_command`|fn|pub|173-179|pub fn upgrade_command(develop: bool, _force: bool) -> &'...|
-|`print_help`|fn|pub|187-190|pub fn print_help(version: &str, out: &mut dyn Write) -> ...|
-|`manual_fallback`|fn|priv|198-203|fn manual_fallback(flag: &str, command: &[&str]) -> String|
-|`cmd_upgrade`|fn|pub|222-231|pub fn cmd_upgrade(|
-|`cmd_uninstall`|fn|pub|247-253|pub fn cmd_uninstall(|
-|`run_management_command`|fn|priv|270-288|fn run_management_command(|
+|`UPGRADE_COMMAND`|const|pub|33||
+|`UPGRADE_FORCE_COMMAND`|const|pub|42||
+|`UPGRADE_DEVELOP_COMMAND`|const|pub|52||
+|`UPGRADE_DEVELOP_FORCE_COMMAND`|const|pub|68||
+|`UNINSTALL_COMMAND`|const|pub|82||
+|`FLAG_COLUMN_WIDTH`|const|priv|87||
+|`is_linux`|fn|pub|97-99|pub fn is_linux() -> bool|
+|`help_entry`|fn|pub|109-111|pub fn help_entry(flag: &str, description: &str) -> String|
+|`build_help_text`|fn|pub|124-188|pub fn build_help_text(version: &str) -> String|
+|`upgrade_command`|fn|pub|204-211|pub fn upgrade_command(develop: bool, force: bool) -> &'s...|
+|`print_help`|fn|pub|219-222|pub fn print_help(version: &str, out: &mut dyn Write) -> ...|
+|`manual_fallback`|fn|priv|230-235|fn manual_fallback(flag: &str, command: &[&str]) -> String|
+|`cmd_upgrade`|fn|pub|255-264|pub fn cmd_upgrade(|
+|`cmd_uninstall`|fn|pub|280-286|pub fn cmd_uninstall(|
+|`run_management_command`|fn|priv|303-321|fn run_management_command(|
 
 
 ---

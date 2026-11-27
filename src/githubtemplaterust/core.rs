@@ -209,9 +209,10 @@ fn check_environment<'a>(transport: &'a mut RuntimeTransport<'a>) -> CheckEnv<'a
 ///          screen; `--ver` or `--version` yield the aligned three-row
 ///          version report fetching crates.io and GitHub with the gate
 ///          bypassed (REQ-002, REQ-027 to REQ-031); then `--upgrade`,
-///          optionally with the `--develop` source modifier selecting the
-///          GitHub development source (REQ-032 to REQ-034) and the
-///          `--force` auxiliary modifier forcing the full re-download and
+///          optionally with the `--dev` or `--develop` source modifier
+///          (equivalent selectors, REQ-034) selecting the GitHub
+///          development source (REQ-032, REQ-033) and the `--force`
+///          auxiliary modifier forcing the full re-download and
 ///          reinstallation (REQ-035 to REQ-038); then `--uninstall`; then
 ///          the additive configuration CLI commands `--get`, `--set`,
 ///          `--unset`, `--print-raw`, `--print`, `--info` (PRJ-006);
@@ -263,7 +264,13 @@ pub fn dispatch(
         return Ok(0);
     }
     if has("--upgrade") {
-        return management::cmd_upgrade(runtime, has("--develop"), has("--force"), out, err);
+        return management::cmd_upgrade(
+            runtime,
+            has("--develop") || has("--dev"),
+            has("--force"),
+            out,
+            err,
+        );
     }
     if has("--uninstall") {
         return management::cmd_uninstall(runtime, out, err);
