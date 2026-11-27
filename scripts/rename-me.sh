@@ -27,7 +27,7 @@
 # *          failure the script terminates non-zero with a diagnostic on
 # *          stderr and keeps itself on disk (DES-068).
 # * @note The publish-workflow pre-pass substitutes program-name occurrences
-# *       inside `.github/workflows/release-npm.yml` with `--publishname`
+# *       inside `.github/workflows/release-cargo.yml` with `--publishname`
 # *       before the global `program` substitution (DES-067, A-15); the
 # *       current workflow file carries no program-name occurrence, so the
 # *       pre-pass is a no-op until one exists.
@@ -71,7 +71,7 @@ export LC_ALL=C
 # * @satisfies DES-065 DES-067
 # */
 PROGRAM_SOURCE="githubtemplaterust"
-PUBLISH_WORKFLOW=".github/workflows/release-npm.yml"
+PUBLISH_WORKFLOW=".github/workflows/release-cargo.yml"
 
 #/**
 # * @brief Print the parameter usage block on stdout.
@@ -94,7 +94,7 @@ Mandatory parameters:
   --shortname    Replaces "templaterust".
   --repository   Replaces "GitHub-Template-Rust".
   --publishname  Replaces the program name inside the crates.io publish
-                 workflow (.github/workflows/release-npm.yml).
+                 workflow (.github/workflows/release-cargo.yml).
 
 Optional parameters:
   --author       Replaces "Francesco Rolando" (default: keep).
@@ -188,7 +188,7 @@ add_rule() {
 
 #/**
 # * @brief Substitute the program name inside the crates.io publish workflow.
-# * @details Pre-pass over `.github/workflows/release-npm.yml` replacing
+# * @details Pre-pass over `.github/workflows/release-cargo.yml` replacing
 # *          program-name occurrences with the `--publishname` value before
 # *          the global `program` rule runs (DES-067); an absent file and
 # *          absent occurrences are successful no-ops (A-15).

@@ -42,7 +42,7 @@ Rename-instantiation mapping (`scripts/rename-me.sh`; literal source strings; a 
 | `--program` (mandatory) | `githubtemplaterust` |
 | `--shortname` (mandatory) | `templaterust` |
 | `--repository` (mandatory) | `GitHub-Template-Rust` |
-| `--publishname` (mandatory) | program name inside `.github/workflows/release-npm.yml` (A-15) |
+| `--publishname` (mandatory) | program name inside `.github/workflows/release-cargo.yml` (A-15) |
 | `--author` (optional) | `Francesco Rolando` |
 | `--owner` (optional) | `Ogekuri` |
 
@@ -61,7 +61,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **A-12**: The renamed skeleton copy (`src/templaterust/`) and the distributed application sources (`src/githubtemplaterust/`) coexist as prescribed by the user request.
 - **A-13**: The GitHub breaking change rolling the `ubuntu-latest` label to Ubuntu 26.04 (October 19 - November 19, 2026) is mitigated by pinning the release-workflow runner to the explicit `ubuntu-24.04` label (behavior-preserving mitigation) instead of adopting `ubuntu-26.04`.
 - **A-14**: After `scripts/rename-me.sh` execution, `Cargo.lock` may hold stale package names and hashes; refreshing it via `cargo update -p githubtemplaterust` or a plain `cargo build` is a post-rename user step outside the script scope.
-- **A-15**: The current `.github/workflows/release-npm.yml` contains no program-name occurrence; the `--publishname` substitution is defined as a pre-pass over that file and is a no-op until such an occurrence exists, while the crates.io distribution name in `Cargo.toml` remains driven by `program`.
+- **A-15**: The current `.github/workflows/release-cargo.yml` contains no program-name occurrence; the `--publishname` substitution is defined as a pre-pass over that file and is a no-op until such an occurrence exists, while the crates.io distribution name in `Cargo.toml` remains driven by `program`.
 - **A-16**: `cargo install --force` subsumes the full re-download and reinstallation semantics of the forcing flags of the reference toolchain; the plain-upgrade and forced crates.io `--upgrade` variants therefore share one identical argv.
 - **A-17**: Ephemeral on-the-fly execution without persistent installation has no standard Cargo equivalent; the equivalent capability is `cargo install githubtemplaterust` followed by executing the installed binary from `PATH`.
 - **A-18**: Every HTTPS request carries a `User-Agent` header identifying the application, as required by the crates.io API access policy.
@@ -94,7 +94,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **CTN-007**: MUST hardcode the standard idle-delay to 3600 seconds and the failure backoff idle-delay to 86400 seconds.
 - **CTN-008**: MUST NOT expose configuration surfaces (CLI options or files) altering endpoint, timeout, or idle-delay values; the cache directory MUST derive from `$HOME`.
 - **CTN-009**: MUST execute `--upgrade` and `--uninstall` side effects only on Linux, delegating to the installed `cargo` command-line tool.
-- **CTN-010**: MUST NOT set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` or `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION` in `.github/workflows/release-npm.yml`.
+- **CTN-010**: MUST NOT set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` or `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION` in `.github/workflows/release-cargo.yml`.
 - **CTN-011**: MUST NOT execute destructive git commands (`git clean -fdx`, `git reset --hard`) inside `scripts/build.sh`, `scripts/clean.sh`, or `scripts/pre-release-check.sh`.
 - **CTN-012**: MUST validate `cargo` availability in `scripts/templaterust.sh` before delegation and terminate non-zero with a diagnostic naming `cargo` when missing.
 - **CTN-013**: MUST delegate from `scripts/templaterust.sh` through `cargo run --frozen`, never rewriting the tracked `Cargo.lock`.
@@ -104,7 +104,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 
 ### 3.1 Design and Implementation
 - **DES-001**: MUST implement the application in Rust with `Cargo.toml` package metadata compatible with `cargo build`, `cargo install`, and crates.io publishing.
-- **DES-002**: MUST declare in `Cargo.toml` every binary target, library target, and data file required for `.github/workflows/release-npm.yml` to publish a complete crate.
+- **DES-002**: MUST declare in `Cargo.toml` every binary target, library target, and data file required for `.github/workflows/release-cargo.yml` to publish a complete crate.
 - **DES-003**: MUST expose exactly two binary targets, named `githubtemplaterust` and `templaterust`, both invoking the CLI dispatch defined in the `src/githubtemplaterust/` library modules.
 - **DES-004**: MUST place application sources under `src/githubtemplaterust/` with the library entry in `src/lib.rs`, the primary binary entry in `src/main.rs`, and core logic in `core.rs`, mirroring the skeleton layout.
 - **DES-005**: MUST isolate management commands (`--help`, `--ver`, `--version`, `--upgrade`, `--uninstall`) from core logic in the dedicated module `management.rs` or clearly separated functions.
@@ -117,7 +117,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 .
 ├── .github/
 │   └── workflows/
-│       └── release-npm.yml
+│       └── release-cargo.yml
 ├── .galias.conf
 ├── README.md
 ├── Cargo.toml
@@ -157,8 +157,8 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-012**: MUST render `--print` and `--info` through one shared data-driven renderer emitting UTF-8 box-drawing trees from typed configuration nodes.
 - **DES-013**: MUST produce every table through one measured-width formatter rendering rectangular box-drawing rows anchored to the owning parameter detail prefix.
 - **DES-014**: MUST persist `--set` and `--unset` updates atomically via a same-directory temporary file, fsync, atomic replace, and prior-file preservation on any failure.
-- **DES-015**: MUST pin every JavaScript action referenced by `.github/workflows/release-npm.yml` to a major version whose declared runtime is Node24 or later.
-- **DES-016**: MUST name the release workflow file `release-npm.yml`, matching the pending crates.io trusted publisher (project `githubtemplaterust`, repository `Ogekuri/GitHub-Template-Rust`, workflow `release-npm.yml`).
+- **DES-015**: MUST pin every JavaScript action referenced by `.github/workflows/release-cargo.yml` to a major version whose declared runtime is Node24 or later.
+- **DES-016**: MUST name the release workflow file `release-cargo.yml`, matching the pending crates.io trusted publisher (project `githubtemplaterust`, repository `Ogekuri/GitHub-Template-Rust`, workflow `release-cargo.yml`).
 - **DES-017**: MUST publish the crate at the triggered tag commit to crates.io via `cargo publish` through OIDC trusted publishing granted `id-token: write`, only when the tag belongs to `master`.
 - **DES-018**: MUST execute the distribution build, GitHub release, and crates.io publish jobs for every canonical version tag on any branch, gating only the crates.io publish job on the `master` branch check.
 - **DES-019**: MUST keep `README.md` documenting crates.io installation as the primary method, a Cargo alternative-installation section covering installation from the development branch, and a dedicated non-primary section for installation from GitHub with the `--develop` upgrade.
@@ -182,7 +182,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-037**: MUST verify repository integrity at completion by comparing `git status --porcelain --ignored` output with the pre-execution baseline.
 - **DES-038**: MUST print readable per-phase logs and a final summary reporting the overall outcome and the failed phase on any failure.
 - **DES-040**: MUST keep `.gitignore` excluding the `target/` directory so no generated Rust artifact or release archive becomes tracked.
-- **DES-041**: MUST pin the `runs-on` label of every job in `.github/workflows/release-npm.yml` to the explicit label `ubuntu-24.04` and MUST NOT use the `ubuntu-latest` label.
+- **DES-041**: MUST pin the `runs-on` label of every job in `.github/workflows/release-cargo.yml` to the explicit label `ubuntu-24.04` and MUST NOT use the `ubuntu-latest` label.
 - **DES-042**: MUST source every release-workflow artifact from the repository tree at the tagged release commit, obtained by checking out that commit inside the same workflow run.
 - **DES-043**: MUST NOT execute `scripts/pre-release-check.sh` in the release workflow.
 - **DES-044**: MUST implement `scripts/clean.sh` in Bash, resolving the repository root independently of the invocation directory and handling paths containing spaces.
@@ -208,7 +208,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-064**: MUST replace every active source-string occurrence inside all template text file contents, excluding the script itself, `.git`, `temp/`, and generated directories.
 - **DES-065**: MUST order substitutions so `githubtemplaterust` is replaced before its substring `templaterust`.
 - **DES-066**: MUST rename every file and directory whose name contains an active source string, applying the same mapping deepest-first.
-- **DES-067**: MUST substitute program-name occurrences inside `.github/workflows/release-npm.yml` with `publishname` before the global `program` substitution (A-15).
+- **DES-067**: MUST substitute program-name occurrences inside `.github/workflows/release-cargo.yml` with `publishname` before the global `program` substitution (A-15).
 - **DES-068**: MUST terminate non-zero with a diagnostic when any substitution, rename, or residual verification step fails.
 - **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, and MUST remove `scripts/rename-me.sh` only after full success.
 - **DES-070**: MUST provide `.galias.conf` at the repository root as the galias configuration file driving release version-number management.
@@ -225,7 +225,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-081**: MUST hold in `dist/` exactly three regular files and no subdirectory: the bundle archive, the crate archive, and `SHA256SUMS`.
 - **DES-082**: MUST terminate non-zero with a diagnostic when any `dist/` artifact is absent or empty, or when the bundle archive listing lacks `bin/githubtemplaterust` or `bin/templaterust`.
 - **DES-083**: MUST NOT execute any build step in the release workflow other than `scripts/build.sh` and the packaging inherent to `cargo publish`.
-- **DES-084**: MUST execute `scripts/build.sh` in a dedicated `build` job of `.github/workflows/release-npm.yml` after checking out the tagged commit and selecting the Rust toolchain.
+- **DES-084**: MUST execute `scripts/build.sh` in a dedicated `build` job of `.github/workflows/release-cargo.yml` after checking out the tagged commit and selecting the Rust toolchain.
 - **DES-085**: MUST terminate the `build` job non-zero when `dist/` holds no regular file after `scripts/build.sh` exits successfully.
 - **DES-086**: MUST upload `dist/` as one GitHub Actions artifact through `actions/upload-artifact` named `dist` at the end of the `build` job.
 - **DES-087**: MUST declare `needs: build` on the `release` job and restore the `dist` artifact into `dist/` through `actions/download-artifact`.
@@ -327,16 +327,16 @@ Options:
 - **TST-009**: MUST verify tree structural invariants and table alignment: real-node edges match schema topology and every detail line carries its owner prefix.
 - **TST-010**: MUST verify the configuration CLI with isolated `$HOME` by asserting unknown paths are rejected with exit 1 and a stderr diagnostic, canonical `version_check` paths round-trip through `--get`, `--set`, and `--unset`, and `--print`, `--info`, and `--print-raw` emit schema-consistent outputs.
 - **TST-011**: MUST verify REQ-026 and REQ-041 by asserting the version-check notifications render with the hardcoded bright green and bright red ANSI prefixes from the embedded color JSON.
-- **TST-012**: MUST verify DES-015 and CTN-010 by parsing `.github/workflows/release-npm.yml` and asserting every `uses:` pin meets the Node24-or-later runtime constraint with no fallback variable present.
+- **TST-012**: MUST verify DES-015 and CTN-010 by parsing `.github/workflows/release-cargo.yml` and asserting every `uses:` pin meets the Node24-or-later runtime constraint with no fallback variable present.
 - **TST-013**: MUST verify REQ-027 through REQ-031 with mocked crates.io and GitHub payloads: exact aligned rows, `unknown (<reason>)` rows plus red notes on failures, and cache deltas driven only by the crates.io outcome.
 - **TST-014**: MUST verify REQ-032, REQ-033, REQ-034, REQ-036, and REQ-038 by asserting the exact develop argv variants on Linux, the warning and matching manual command on non-Linux, and no upgrade dispatch for `--develop` or `--force` alone.
-- **TST-015**: MUST verify DES-016, DES-017, and DES-018 by parsing `.github/workflows/release-npm.yml` and asserting the OIDC publish job with `id-token: write` runs only for `master` tags while the release job runs for every tag.
+- **TST-015**: MUST verify DES-016, DES-017, and DES-018 by parsing `.github/workflows/release-cargo.yml` and asserting the OIDC publish job with `id-token: write` runs only for `master` tags while the release job runs for every tag.
 - **TST-016**: MUST verify DES-021 to DES-025, DES-052, and DES-074 to DES-082 by executing `./scripts/build.sh` twice; pass iff both runs exit 0 from the identical cleaned startup state, `target/package/` holds exactly one `.crate` file, and `dist/` holds exactly the three mandated artifacts with valid checksums.
 - **TST-017**: MUST verify DES-026 through DES-038 by executing `./scripts/pre-release-check.sh`; pass iff exit code is 0 and `git status --porcelain --ignored` equals the pre-execution baseline.
 - **TST-018**: MUST verify DES-027, DES-034, and DES-035 in an isolated repository copy with an injected failing tool; pass iff exit code is non-zero, the diagnostic names the failed phase, and no generated artifacts remain.
 - **TST-019**: MUST verify DES-040 with `git check-ignore -v --no-index`; pass iff `target/` is ignored so no generated Rust artifact or `.crate` release archive becomes tracked.
-- **TST-020**: MUST verify DES-041 by parsing `.github/workflows/release-npm.yml` and asserting every `runs-on` value equals `ubuntu-24.04` and no `ubuntu-latest` label remains.
-- **TST-021**: MUST verify DES-042, DES-043, and DES-083 by parsing `.github/workflows/release-npm.yml`; pass iff `scripts/build.sh` is the only build step and no `scripts/pre-release-check.sh`, `cargo build`, or `cargo package` step executes.
+- **TST-020**: MUST verify DES-041 by parsing `.github/workflows/release-cargo.yml` and asserting every `runs-on` value equals `ubuntu-24.04` and no `ubuntu-latest` label remains.
+- **TST-021**: MUST verify DES-042, DES-043, and DES-083 by parsing `.github/workflows/release-cargo.yml`; pass iff `scripts/build.sh` is the only build step and no `scripts/pre-release-check.sh`, `cargo build`, or `cargo package` step executes.
 - **TST-022**: MUST verify DES-044 through DES-050 and DES-090 by executing `scripts/clean.sh` twice in a sandbox repository seeded with generated paths including `dist/`, a tracked file, and an untracked user file; pass iff the first run removes every generated path, the preserved content survives both runs, and the second run exits 0 as a removal-free no-op.
 - **TST-023**: MUST verify DES-051 and CTN-011 by parsing `scripts/build.sh`, `scripts/clean.sh`, and `scripts/pre-release-check.sh`; pass iff the pre-build cleanup delegates to `scripts/clean.sh` before the `target/package/` stale-artifact removal and no destructive git command appears in any of the three scripts.
 - **TST-024**: MUST verify DES-053, DES-054, DES-055, and DES-056 by asserting every `--print` and `--info` table line uses only the mandated glyphs with rounded corners, the double-line header separator, and single-line row separators.
@@ -353,7 +353,7 @@ Options:
 - **TST-035**: MUST verify DES-070 through DES-073 by parsing `.galias.conf` and asserting every rule extracts only versions equal to the `Cargo.toml` package version across all tracked matches.
 - **TST-036**: MUST derive every unit-test expectation of the installed program version from the compiled `VERSION` constant (`Cargo.toml` package version) because galias manages release version numbers (DES-070).
 - **TST-037**: MUST express every mocked crates.io release version that the automatic check compares as the `VERSION` constant or a constant-derived older value, keeping gated-check tests valid across galias release bumps.
-- **TST-038**: MUST verify DES-084 through DES-088 by parsing `.github/workflows/release-npm.yml`; pass iff the `build` job runs `scripts/build.sh` and uploads `dist/` as artifact `dist`, the `release` job needs `build` and restores that artifact into `dist/`, and `files: dist/*` is declared.
+- **TST-038**: MUST verify DES-084 through DES-088 by parsing `.github/workflows/release-cargo.yml`; pass iff the `build` job runs `scripts/build.sh` and uploads `dist/` as artifact `dist`, the `release` job needs `build` and restores that artifact into `dist/`, and `files: dist/*` is declared.
 - **TST-039**: MUST verify DES-089 with `git check-ignore -v --no-index`; pass iff `dist/` is ignored so no distribution artifact becomes tracked.
 - **TST-040**: MUST verify DES-091 through DES-099 by parsing README.md; pass iff every level-1 heading is immediately followed by its TODO line(s) carrying the mandated instructions.
 - **TST-041**: MUST verify DES-100 by scanning README.md outside fenced code blocks, headings, and HTML element lines; pass iff no sentence-continuation line break (line-wrap) remains.

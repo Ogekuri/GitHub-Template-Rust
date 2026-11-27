@@ -20,7 +20,7 @@
 # *          `bin/githubtemplaterust`, `bin/templaterust`, `README.md`, and
 # *          `LICENSE` (DES-077, DES-078), the unmodified `.crate` copy
 # *          (DES-079), and the `SHA256SUMS` checksum file (DES-080). The
-# *          release workflow (`.github/workflows/release-npm.yml`) executes
+# *          release workflow (`.github/workflows/release-cargo.yml`) executes
 # *          this script in its `build` job and attaches every `dist/` file
 # *          to the GitHub release (DES-084 to DES-088).
 # *          `cargo package` receives no `--release` flag because the

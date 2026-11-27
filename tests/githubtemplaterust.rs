@@ -1840,7 +1840,7 @@ fn test_short_name_binary_dispatches_identically_to_long_name() {
 /// @brief DES-015, CTN-010 (TST-012): every workflow pin runs on Node24 or later.
 #[test]
 fn test_release_workflow_pins_follow_node24_contract() {
-    let workflow = fixture(".github/workflows/release-npm.yml");
+    let workflow = fixture(".github/workflows/release-cargo.yml");
     let pins: Vec<String> = workflow
         .lines()
         .filter_map(|line| {
@@ -1908,12 +1908,12 @@ fn job_block(workflow: &str, name: &str) -> String {
 ///        master tags; the build and release jobs run for every canonical tag.
 #[test]
 fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
-    let workflow = fixture(".github/workflows/release-npm.yml");
+    let workflow = fixture(".github/workflows/release-cargo.yml");
     assert_eq!(
-        Path::new(".github/workflows/release-npm.yml")
+        Path::new(".github/workflows/release-cargo.yml")
             .file_name()
             .unwrap(),
-        "release-npm.yml"
+        "release-cargo.yml"
     );
     let workflows = Path::new(REPO_ROOT).join(".github/workflows");
     let names: Vec<String> = fs::read_dir(&workflows)
@@ -1921,7 +1921,7 @@ fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(names, ["release-npm.yml"]);
+    assert_eq!(names, ["release-cargo.yml"]);
     assert!(workflow.contains("- 'v[0-9]+.[0-9]+.[0-9]+'"));
     assert!(workflow.contains("  id-token: write"));
 
@@ -1958,7 +1958,7 @@ fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
 /// @brief DES-041 (TST-020): every job runs on the explicit `ubuntu-24.04` label.
 #[test]
 fn test_release_workflow_runs_on_pinned_ubuntu_2404() {
-    let workflow = fixture(".github/workflows/release-npm.yml");
+    let workflow = fixture(".github/workflows/release-cargo.yml");
     let runners: Vec<&str> = workflow
         .lines()
         .filter(|line| line.contains("runs-on:"))
@@ -1973,7 +1973,7 @@ fn test_release_workflow_runs_on_pinned_ubuntu_2404() {
 ///        only build step of the workflow; no other build or check step runs.
 #[test]
 fn test_release_workflow_runs_only_build_script() {
-    let workflow = fixture(".github/workflows/release-npm.yml");
+    let workflow = fixture(".github/workflows/release-cargo.yml");
     for forbidden in [
         "pre-release-check.sh",
         "scripts/clean.sh",
@@ -1994,7 +1994,7 @@ fn test_release_workflow_runs_only_build_script() {
 ///        attaches every `dist/` file to the GitHub release.
 #[test]
 fn test_release_workflow_publishes_dist_artifacts() {
-    let workflow = fixture(".github/workflows/release-npm.yml");
+    let workflow = fixture(".github/workflows/release-cargo.yml");
     let build = job_block(&workflow, "build");
     assert!(build.contains("run: bash scripts/build.sh"));
     assert!(build.contains("uses: dtolnay/rust-toolchain@stable"));
