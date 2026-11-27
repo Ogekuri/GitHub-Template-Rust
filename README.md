@@ -43,7 +43,7 @@ schema validation and atomic persistence.
 
 - **Published on crates.io**: install with `cargo install githubtemplaterust`; the package ships two binaries, `githubtemplaterust` (long name) and `templaterust` (short name), exposing the identical CLI.
 - **Dual-source version report** (`--ver` / `--version`): installed, latest crates.io, and latest GitHub versions in aligned columns.
-- **Automatic new-version check** before every run, throttled by an idle-time cache so no redundant network calls are made.
+- **Automatic new-version check** before every run, throttled by an idle-time cache so no redundant network calls are made; switchable off through the configuration parameter `version_check:disable-version-check`.
 - **Self-upgrade** from crates.io (`--upgrade`), forced full re-download (`--force`), or the GitHub `develop` branch (`--develop`).
 - **One-command removal** (`--uninstall`) — on non-Linux systems the exact manual command is printed instead.
 - **Colored console notifications** (bright green for availability, bright red for errors), hardcoded in the embedded internal color JSON of `src/githubtemplaterust/colors.rs`.
