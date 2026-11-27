@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.5](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.5) - 2026-11-27
+## [0.0.6](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6) - 2026-11-27
 ### ⛰️  Features
 - mandate README chapter TODOs and unwrap line-wrapped paragraphs [useReq] *(readme)*
   REQUIREMENTS.md: add DES-091..DES-099 mandating the README.md per-chapter TODO lines with their current placement and instructions, DES-100 mandating no unnecessary line-wrap breaks, and TST-040/TST-041 verification procedures.; README.md: join the six line-wrapped paragraphs (CAUTION blockquote, description block, two version-report notes, upgrade-variants, uninstall) into single lines; all TODO lines unchanged.
@@ -39,6 +39,15 @@
   `scripts/templaterust.sh` aborted with exit 101 (`no matching package named ... found`) on a cargo home without the Cargo.lock dependencies, because `cargo run --frozen` resolves offline (PRJ-002).; Add an offline `cargo fetch --frozen` probe and one `cargo fetch --locked` download when the cache is incomplete; Cargo.lock is never rewritten (CTN-013).; When the prefetch is impossible, print the recovery command on stderr and exit 1; stdout stays the exact CLI output (REQ-016, REQ-021, REQ-023).; Tests: recovery-path reproducer plus opt-in fresh-cache download reproducer (TST-029).; Docs: README launcher description.
 
 ### 🚜  Changes
+- keep tracked dist/ build artifacts across cleanup [useReq] *(scripts)*
+  DES-089/DES-090 reversed: dist/ holds tracked build artifacts.
+  SRS: A-20, DES-089, DES-090, TST-022, TST-039 updated to keep the
+  .gitignore negation rules !dist/ and !dist/**/* and preserve dist/.
+  scripts/clean.sh preserves dist/ (tracked artifacts) instead of removing it.; scripts/build.sh docblocks updated: the build itself resets dist/ (DES-078).; tests: dist tracked contract (gitignore + ls-files), clean.sh sandbox
+  preserved-dist assertions, build double-run dist residue, env_clear
+  isolation fixes for ambient BASH_ENV in launcher and pre-release
+  failing-tool tests.
+  README tooling section updated accordingly.
 - rework --upgrade argv variants and add --dev alias [useReq] *(upgrade)*
   REQ-003: --upgrade now runs `cargo install githubtemplaterust` (no --force).; REQ-032/REQ-036: develop variants run `cargo install [--force] --git
   https://github.com/Ogekuri/GitHub-Template-Rust --branch develop`.
@@ -78,6 +87,6 @@
 
 # History
 
-- \[0.0.5\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.5
+- \[0.0.6\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6
 
-[0.0.5]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.5
+[0.0.6]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6
