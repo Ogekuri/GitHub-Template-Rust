@@ -256,11 +256,11 @@ On every invocation the tool runs an online new-version check **before** argumen
 | --- | --- |
 | `scripts/templaterust.sh` | Local-run launcher delegating to `cargo run --frozen --manifest-path <root>/Cargo.toml --bin githubtemplaterust -- <arguments>`; prefetches the locked dependencies with `cargo fetch --locked` when the cargo cache is incomplete and reports the recovery command otherwise. |
 | `scripts/build.sh` | Pre-built distribution packager: cleans the generated state, removes stale `target/package/*.crate`, runs `cargo build --release` and `cargo package --no-verify`, and assembles `dist/` with the bundle archive `githubtemplaterust-<version>-<triple>.tar.gz` (`bin/githubtemplaterust`, `bin/templaterust`, `README.md`, `LICENSE`), the `.crate` archive, and `SHA256SUMS`. |
-| `scripts/clean.sh` | Removes every repository-internal execution-generated artifact and restores the canonical startup state. |
+| `scripts/clean.sh` | Removes every repository-internal execution-generated temporary artifact, restores the canonical startup state, and preserves the tracked `dist/` build artifacts. |
 | `scripts/pre-release-check.sh` | Fail-fast release verification (shell syntax, `cargo check --all-targets`, `cargo test`, out-of-tree build, artifact validation) with baseline-guarded cleanup. |
 | `scripts/rename-me.sh` | One-shot template instantiation: renames a copy of the template across file contents, filenames, and paths. |
 
-`scripts/clean.sh` removes every `target/` directory at any depth, the `dist/` distribution directory at the repository root, the `*.profraw` coverage raw data files, and the `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html` coverage reports. It is idempotent (absent targets are a successful no-op), never touches tracked files, untracked user files, `$HOME` application data, and never runs destructive git commands.
+`scripts/clean.sh` removes every `target/` directory at any depth, the `*.profraw` coverage raw data files, and the `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html` coverage reports, preserving the `dist/` distribution directory with its tracked build artifacts. It is idempotent (absent targets are a successful no-op), never touches tracked files, untracked user files, `$HOME` application data, and never runs destructive git commands.
 
 ```bash
 # Remove all execution-generated temporary artifacts

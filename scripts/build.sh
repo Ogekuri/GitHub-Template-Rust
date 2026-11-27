@@ -96,13 +96,16 @@ done
 #/**
 # * @brief Restore the canonical pre-build startup state via scripts/clean.sh.
 # * @details Delegates the repository cleanup to the dedicated script so the
-# *          build never starts from a stale `target/` tree, from a stale
-# *          `dist/` distribution directory (DES-090), or from stale
+# *          build never starts from a stale `target/` tree or from stale
 # *          coverage artifacts; delegating to the single cleanup
 # *          implementation guarantees that two consecutive builds execute
-# *          from the identical generated-path state (DES-052). A failing
-# *          cleanup aborts the build non-zero before any build action.
-# * @satisfies DES-051 DES-052 DES-090
+# *          from the identical generated-path state (DES-052). The `dist/`
+# *          distribution directory holds tracked artifacts (DES-089,
+# *          DES-090), so the cleanup preserves it and this build resets the
+# *          directory contents itself before the fresh assembly (DES-078).
+# *          A failing cleanup aborts the build non-zero before any build
+# *          action.
+# * @satisfies DES-051 DES-052
 # */
 if ! bash "${SCRIPT_DIR}/clean.sh"; then
     echo "ERROR: Pre-build cleanup failed: scripts/clean.sh" >&2
@@ -236,10 +239,12 @@ cp -- "${PROJECT_ROOT}/LICENSE" "${BUNDLE_DIR}/LICENSE"
 
 #/**
 # * @brief Assemble the distribution directory dist/.
-# * @details Recreates `dist/` from scratch (the previous cleanup already
-# *          removed it, DES-090), creates the gzip bundle archive from the
-# *          staged directory through `tar -czf` with `-C` so the archive
-# *          root is `<bundle>/` (DES-078), copies the crate archive
+# * @details Recreates `dist/` from scratch by removing the previous
+# *          distribution output in-place (DES-078), refreshing the tracked
+# *          `dist/` artifacts of DES-089 and DES-090, then creates the gzip
+# *          bundle archive from the staged directory through `tar -czf`
+# *          with `-C` so the archive root is `<bundle>/` (DES-078), copies
+# *          the crate archive
 # *          unmodified (DES-079), and removes the staging directory so no
 # *          temporary output survives. Complexity: O(size of the bundle).
 # * @satisfies DES-078 DES-079 DES-081

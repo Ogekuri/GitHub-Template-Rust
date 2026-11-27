@@ -6,13 +6,13 @@
 # * @file clean.sh
 # * @brief Execution-artifact cleaner for githubtemplaterust.
 # * @details Removes every repository-internal execution-generated
-# *          temporary artifact of the Cargo toolchain, of the distribution
-# *          packaging, and of coverage runs: every `target/` directory at
-# *          any depth (DES-046), the distribution directory `dist/` at the
-# *          repository root (DES-090), the coverage raw data files
-# *          `*.profraw` (DES-047), and the coverage report files
-# *          `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html`
-# *          (DES-048). Tracked files, untracked
+# *          temporary artifact of the Cargo toolchain and of coverage runs:
+# *          every `target/` directory at any depth (DES-046), the coverage
+# *          raw data files `*.profraw` (DES-047), and the coverage report
+# *          files `lcov.info`, `cobertura.xml`, and `tarpaulin-report.html`
+# *          (DES-048). The `dist/` distribution directory is preserved
+# *          because it holds the tracked distribution artifacts
+# *          (DES-089, DES-090). Tracked files, untracked
 # *          user files, and `$HOME` application data (version-check cache,
 # *          configuration) are never touched, and no destructive git
 # *          command is executed (DES-050, CTN-011). The cleanup is
@@ -154,17 +154,17 @@ for clean_target_dir in "${TARGET_DIRS[@]}"; do
 done
 
 #/**
-# * @brief Remove the distribution directory `dist/` at the repository root (DES-090).
-# * @details `scripts/build.sh` regenerates `dist/` on every run, so the
-# *          previous distribution output is a generated path whose removal
-# *          restores the identical startup state (DES-052). Only the
-# *          repository-root `dist/` is targeted; a missing directory is a
-# *          successful no-op (DES-049) and tracked content is preserved
-# *          (DES-050).
-# * @satisfies DES-090 DES-049 DES-050
+# * @brief Preserve the distribution directory `dist/` at the repository root (DES-090).
+# * @details `dist/` holds the tracked distribution artifacts of the
+# *          repository (DES-089), so the cleanup never removes it: the
+# *          directory is reported as preserved when present, and a missing
+# *          directory is a successful no-op (DES-049). `scripts/build.sh`
+# *          resets and regenerates the directory contents on every run
+# *          (DES-052, DES-078).
+# * @satisfies DES-089 DES-090 DES-049
 # */
 if [ -e "${PROJECT_ROOT}/dist" ] || [ -L "${PROJECT_ROOT}/dist" ]; then
-    remove_target "${PROJECT_ROOT}/dist" "distribution directory"
+    echo "==> [CLEAN] preserved: distribution directory dist/ holds the tracked distribution artifacts (DES-090)"
 else
     echo "==> [CLEAN] none found: distribution directory"
 fi

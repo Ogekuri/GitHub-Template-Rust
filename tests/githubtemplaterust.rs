@@ -2182,9 +2182,15 @@ fn test_gitignore_keeps_target_ignored() {
     assert!(text.contains(".gitignore"), "{text}");
 }
 
-/// @brief DES-089 (TST-039): `dist/` stays git-ignored.
+/// @brief DES-089 (TST-039): `dist/` stays git-included through the negation
+///        rules, so the distribution artifacts remain tracked.
+/// @note The tracked-artifact assertions run only when `dist/` exists in the
+///       repository under test, so sandbox copies that exclude it stay valid.
 #[test]
-fn test_gitignore_keeps_dist_ignored() {
+fn test_gitignore_keeps_dist_tracked() {
+    let gitignore = fixture(".gitignore");
+    assert!(gitignore.contains("!dist/\n"), "{gitignore}");
+    assert!(gitignore.contains("!dist/**/*\n"), "{gitignore}");
     let output = Command::new("git")
         .args([
             "check-ignore",
@@ -2196,10 +2202,26 @@ fn test_gitignore_keeps_dist_ignored() {
         .current_dir(REPO_ROOT)
         .output()
         .expect("git check-ignore");
-    assert!(output.status.success());
     let text = String::from_utf8(output.stdout).unwrap();
     assert_eq!(text.lines().count(), 2, "{text}");
-    assert!(text.lines().all(|line| line.contains("dist/")), "{text}");
+    assert!(
+        text.lines().all(|line| line.contains(":!dist/**/*\t")),
+        "every dist artifact must resolve to the negation rule: {text}"
+    );
+    if Path::new(REPO_ROOT).join("dist").is_dir() {
+        let tracked = Command::new("git")
+            .args(["ls-files", "dist/"])
+            .current_dir(REPO_ROOT)
+            .output()
+            .expect("git ls-files");
+        assert!(tracked.status.success());
+        let tracked_text = String::from_utf8(tracked.stdout).unwrap();
+        assert!(tracked_text.contains("dist/SHA256SUMS"), "{tracked_text}");
+        assert!(
+            tracked_text.contains("dist/githubtemplaterust-"),
+            "the bundle and crate artifacts must stay tracked: {tracked_text}"
+        );
+    }
 }
 
 /// @brief DES-001, DES-002, DES-003, DES-057 (TST-030, TST-031): manifest
@@ -2479,6 +2501,7 @@ fn test_launcher_missing_cargo_exits_nonzero() {
     let output = Command::new(locate("bash"))
         .arg(repo.join("scripts/templaterust.sh"))
         .arg("--help")
+        .env_clear()
         .env("PATH", &path)
         .current_dir(sandbox.path())
         .output()
@@ -2545,9 +2568,10 @@ fn git_status(repo: &Path, ignored: bool) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
-/// @brief DES-044 to DES-050 (TST-022): `scripts/clean.sh` removes every
-///        generated path, preserves content, and is a removal-free no-op on
-///        the second run; the sandbox path contains a space.
+/// @brief DES-044 to DES-050, DES-089, DES-090 (TST-022): `scripts/clean.sh`
+///        removes every generated cleanup target, preserves `dist/` with its
+///        artifacts and every preserved content, and is a removal-free no-op
+///        on the second run; the sandbox path contains a space.
 #[test]
 fn test_clean_script_removes_generated_paths_and_preserves_content() {
     let sandbox = TempDir::new("clean sandbox");
@@ -2603,7 +2627,6 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
         assert!(output.status.success(), "run {run_index}: {stdout}{stderr}");
         for gone in [
             "target",
-            "dist",
             "vendor/a/target",
             "coverage/run.profraw",
             "d/lcov.info",
@@ -2619,6 +2642,7 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
             "tracked.txt",
             "notes.txt",
             "vendor/target/keep.txt",
+            "dist/githubtemplaterust-0.0.0.crate",
             ".gitignore",
             "scripts/clean.sh",
         ] {
@@ -2629,10 +2653,12 @@ fn test_clean_script_removes_generated_paths_and_preserves_content() {
         }
         if run_index == 1 {
             assert!(stdout.contains("removed Cargo target directory: target"));
-            assert!(stdout.contains("removed distribution directory: dist"));
+            assert!(stdout.contains(
+                "preserved: distribution directory dist/ holds the tracked distribution artifacts"
+            ));
             assert!(stdout.contains("removed Cargo target directory: vendor/a/target"));
             assert!(stdout.contains("preserved, holds tracked content: vendor/target"));
-            assert!(stdout.contains("summary: removed 7 generated path(s); preserved 1 path(s)"));
+            assert!(stdout.contains("summary: removed 6 generated path(s); preserved 1 path(s)"));
         } else {
             assert!(
                 stdout.contains("summary: removed 0 generated path(s); preserved 1 path(s)"),
@@ -2690,7 +2716,7 @@ fn test_repository_scripts_static_contract() {
     assert!(build.contains("artifacts in dist/:"));
     assert!(build.contains("sha256sum -- \"${dist_name}\""));
     assert!(build.contains("cargo -vV | sed -n 's/^host: //p'"));
-    assert!(clean.contains("remove_target \"${PROJECT_ROOT}/dist\" \"distribution directory\""));
+    assert!(clean.contains("preserved: distribution directory dist/"));
     assert!(check.contains("cargo check --all-targets --locked"));
     assert!(check.contains("cargo test --locked"));
     assert!(check.contains("cargo build --release --locked"));
@@ -2768,11 +2794,17 @@ fn test_build_script_double_run_is_clean_and_idempotent() {
         if run_index == 2 {
             assert!(
                 stdout.contains("removed Cargo target directory: target")
-                    && stdout.contains("removed distribution directory: dist"),
+                    && stdout.contains(
+                        "preserved: distribution directory dist/ holds the tracked distribution artifacts"
+                    ),
                 "{stdout}"
             );
         }
-        assert_eq!(git_status(&repo, false), "");
+        let status = git_status(&repo, false);
+        assert!(
+            status.lines().all(|line| line.ends_with(" dist/")),
+            "the only working-tree residue must be the regenerated tracked dist/ directory: {status}"
+        );
 
         // DES-076 to DES-081: three flat artifacts sharing one version.
         let version = crates[0]
@@ -2909,6 +2941,7 @@ fn test_pre_release_check_failing_tool_reports_phase_and_cleans() {
     let path = std::env::join_paths(search_paths).unwrap();
     let output = Command::new(locate("bash"))
         .arg(repo.join("scripts/pre-release-check.sh"))
+        .env_clear()
         .env("PATH", path)
         .current_dir(sandbox.path())
         .output()
