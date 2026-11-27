@@ -153,11 +153,15 @@ jobs:
   # 4. Publishes the crate source tree at the tagged release commit to
   #    crates.io via `cargo publish` through OIDC Trusted Publishing
   #    (the crates.io trusted publisher of this repository is bound to
-  #    this workflow file name). The job runs only when the tag belongs
-  #    to the master branch (DES-017, DES-018); the only toolchain step
-  #    selects the cargo that performs the packaging inherent to
-  #    `cargo publish`, and no other build step exists (DES-043,
-  #    DES-083).
+  #    this workflow file name). The `rust-lang/crates-io-auth-action`
+  #    step exchanges the GitHub OIDC token granted by `id-token: write`
+  #    for the short-lived crates.io token that `cargo publish` consumes
+  #    through the `CARGO_REGISTRY_TOKEN` environment variable; without
+  #    that exchange `cargo publish` fails with `error: no token found`.
+  #    The job runs only when the tag belongs to the master branch
+  #    (DES-017, DES-018); the only toolchain step selects the cargo that
+  #    performs the packaging inherent to `cargo publish`, and no other
+  #    build step exists (DES-043, DES-083).
   publish-crates-io:
     needs: [check-branch, release]
     if: needs.check-branch.outputs.is_master == 'true'
@@ -173,5 +177,11 @@ jobs:
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Authenticate with crates.io Trusted Publishing
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
       - name: Publish to crates.io
         run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

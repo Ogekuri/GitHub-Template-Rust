@@ -98,6 +98,7 @@ const NODE24_ACTION_MIN_MAJOR: &[(&str, u32)] = &[
     ("dtolnay/rust-toolchain", 1),
     ("mikepenz/release-changelog-builder-action", 6),
     ("actions/upload-artifact", 5),
+    ("rust-lang/crates-io-auth-action", 1),
     ("softprops/action-gh-release", 3),
 ];
 
@@ -1929,6 +1930,7 @@ fn test_release_workflow_pins_follow_node24_contract() {
             "softprops/action-gh-release@v3",
             "actions/checkout@v5",
             "dtolnay/rust-toolchain@stable",
+            "rust-lang/crates-io-auth-action@v1",
         ]
     );
     for pin in &pins {
@@ -2020,6 +2022,38 @@ fn test_release_workflow_jobs_follow_trusted_publisher_contract() {
 
     let check = job_block(&workflow, "check-branch");
     assert!(check.contains("is_master=true") && check.contains("is_master=false"));
+}
+
+/// @brief DES-015, DES-016, DES-017 (TST-015): the crates.io publish job
+///        exchanges the GitHub OIDC token for a short-lived crates.io token.
+/// @details Parses the `publish-crates-io` job block of
+///          `.github/workflows/release-cargo.yml` and asserts that the official
+///          `rust-lang/crates-io-auth-action@v1` step (Node24 runtime, DES-015)
+///          runs before `cargo publish --locked` and that the publish step
+///          receives the exchanged token through the `CARGO_REGISTRY_TOKEN`
+///          environment variable (DES-017), the credential channel consumed by
+///          `cargo publish`; without this exchange the job fails with
+///          `error: no token found` because no long-lived secret is configured.
+/// @satisfies DES-015, DES-016, DES-017
+/// @see job_block
+#[test]
+fn test_release_workflow_publish_exchanges_oidc_token() {
+    let workflow = fixture(".github/workflows/release-cargo.yml");
+    let publish = job_block(&workflow, "publish-crates-io");
+    assert!(
+        publish.contains("uses: rust-lang/crates-io-auth-action@v1"),
+        "{publish}"
+    );
+    assert!(publish.contains("id: auth"), "{publish}");
+    assert!(
+        publish.contains("CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}"),
+        "{publish}"
+    );
+    let auth = publish
+        .find("uses: rust-lang/crates-io-auth-action@v1")
+        .unwrap();
+    let publish_run = publish.find("run: cargo publish --locked").unwrap();
+    assert!(auth < publish_run, "the token exchange precedes the publish");
 }
 
 /// @brief DES-041 (TST-020): every job runs on the explicit `ubuntu-24.04` label.
