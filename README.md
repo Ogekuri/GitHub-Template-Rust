@@ -1,7 +1,7 @@
 > [!CAUTION]
 > **STRICTLY EXPERIMENTAL**: this project is a proof-of-concept template under active development. Interfaces, commands, packaging metadata, and release channels may change at any time without notice. Do not rely on it for production workloads.
 
-# githubtemplaterust / templaterust (0.0.4)
+# githubtemplaterust / templaterust (0.0.5)
 
 TODO: Once you have renamed the template using scripts/rename-me.sh, update and complete this README.md following the TODO instructions.
 
@@ -133,7 +133,7 @@ The launcher resolves the repository root and delegates to `cargo run --frozen -
 The full help screen (printed by `--help` or by running the tool with no arguments):
 
 ```text
-Usage: githubtemplaterust [command] [options] (0.0.4)
+Usage: githubtemplaterust [command] [options] (0.0.5)
 
 Management Commands:
   --upgrade   - Reinstall githubtemplaterust on Linux; print manual command elsewhere.
