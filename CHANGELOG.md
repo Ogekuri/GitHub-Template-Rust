@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.3](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3) - 2026-11-27
+## [0.0.4](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.4) - 2026-11-27
 ### ⛰️  Features
 - mandate README chapter TODOs and unwrap line-wrapped paragraphs [useReq] *(readme)*
   REQUIREMENTS.md: add DES-091..DES-099 mandating the README.md per-chapter TODO lines with their current placement and instructions, DES-100 mandating no unnecessary line-wrap breaks, and TST-040/TST-041 verification procedures.; README.md: join the six line-wrapped paragraphs (CAUTION blockquote, description block, two version-report notes, upgrade-variants, uninstall) into single lines; all TODO lines unchanged.
@@ -23,6 +23,17 @@
   Library src/githubtemplaterust (core, management, version_check, colors, config, config_render) plus the githubtemplaterust and templaterust binaries.; Bash scripts: templaterust.sh, build.sh, clean.sh, pre-release-check.sh, rename-me.sh.; Release workflow .github/workflows/release-npm.yml publishing to crates.io through OIDC trusted publishing.; Tests: tests/githubtemplaterust.rs (52 tests plus 3 opt-in heavy tests) and tests/rename_me.rs (3 tests).; Documentation: README.md, usereq/docs/WORKFLOW.md, usereq/docs/REFERENCES.md.; Deviation: scripts/build.sh runs cargo package --no-verify because cargo rejects --release for package (DES-022).
 
 ### 🐛  Bug Fixes
+- feed cargo publish the crates.io OIDC token [useReq] *(release)*
+  The publish-crates-io job ran cargo publish without any credential and
+  failed on crates.io with 'error: no token found' (exit code 101).
+  add rust-lang/crates-io-auth-action@v1 (Node24 runtime) to the
+  publish-crates-io job; it exchanges the GitHub OIDC token granted by
+  id-token: write for a short-lived crates.io token (DES-015, DES-017)
+  pass the exchanged token to cargo publish --locked through the
+  CARGO_REGISTRY_TOKEN environment variable (DES-017)
+  add reproducer test test_release_workflow_publish_exchanges_oidc_token
+  failing before the fix and passing after it (DES-016, DES-017)
+  extend the TST-012 action pin contract with the new action pin
 - Update .gitignore file.
 - prefetch locked deps before the frozen run in templaterust.sh [useReq] *(launcher)*
   `scripts/templaterust.sh` aborted with exit 101 (`no matching package named ... found`) on a cargo home without the Cargo.lock dependencies, because `cargo run --frozen` resolves offline (PRJ-002).; Add an offline `cargo fetch --frozen` probe and one `cargo fetch --locked` download when the cache is incomplete; Cargo.lock is never rewritten (CTN-013).; When the prefetch is impossible, print the recovery command on stderr and exit 1; stdout stays the exact CLI output (REQ-016, REQ-021, REQ-023).; Tests: recovery-path reproducer plus opt-in fresh-cache download reproducer (TST-029).; Docs: README launcher description.
@@ -63,6 +74,6 @@
 
 # History
 
-- \[0.0.3\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3
+- \[0.0.4\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.4
 
-[0.0.3]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3
+[0.0.4]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.4
