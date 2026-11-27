@@ -1,8 +1,5 @@
 > [!CAUTION]
-> **STRICTLY EXPERIMENTAL**: this project is a proof-of-concept template under
-> active development. Interfaces, commands, packaging metadata, and release
-> channels may change at any time without notice. Do not rely on it for
-> production workloads.
+> **STRICTLY EXPERIMENTAL**: this project is a proof-of-concept template under active development. Interfaces, commands, packaging metadata, and release channels may change at any time without notice. Do not rely on it for production workloads.
 
 # githubtemplaterust / templaterust (0.0.2)
 
@@ -17,15 +14,7 @@ TODO: Update the badges and descriptions in this section to reflect the final ap
   <img src="https://img.shields.io/badge/platform-Linux-6A7EC2?style=flat-square&logo=terminal&logoColor=white" alt="Platforms">
 </p>
 <p align="center">
-<strong>GitHub template for Rust app published on crates.io.</strong><br>
-A Rust CLI application shipped as a cargo-installable crate with crates.io
-OIDC Trusted Publishing release automation. It provides management commands
-for upgrade, uninstall, and version reporting; an automatic new-version
-check throttled by an idle-time cache; self-upgrade from crates.io or from
-the GitHub <code>develop</code> branch via <code>--develop</code>; a
-dual-source version report (installed / crates.io / GitHub); and a JSON
-configuration CLI (<code>version_check:disable-version-check</code>) with
-schema validation and atomic persistence.
+<strong>GitHub template for Rust app published on crates.io.</strong><br>A Rust CLI application shipped as a cargo-installable crate with crates.io OIDC Trusted Publishing release automation. It provides management commands for upgrade, uninstall, and version reporting; an automatic new-version check throttled by an idle-time cache; self-upgrade from crates.io or from the GitHub <code>develop</code> branch via <code>--develop</code>; a dual-source version report (installed / crates.io / GitHub); and a JSON configuration CLI (<code>version_check:disable-version-check</code>) with schema validation and atomic persistence.
 </p>
 
 <p align="center">
@@ -167,8 +156,7 @@ Options:
 
 ### Version report (`--ver` / `--version`)
 
-Prints the three-row report with aligned version columns and always refreshes
-the source queries, bypassing the idle-time gate:
+Prints the three-row report with aligned version columns and always refreshes the source queries, bypassing the idle-time gate:
 
 ```text
 Current Installed  : X1.Y1.Z1
@@ -176,9 +164,7 @@ Latest @ crates.io : X2.Y2.Z2
 Latest @ GitHub    : X3.Y3.Z3
 ```
 
-A failed source prints `unknown (<reason>)` in place of the version, with a
-bright red note naming that source. The GitHub row strips the `v` prefix from
-the latest release tag.
+A failed source prints `unknown (<reason>)` in place of the version, with a bright red note naming that source. The GitHub row strips the `v` prefix from the latest release tag.
 
 ### `--upgrade` variants (Linux)
 
@@ -189,12 +175,7 @@ the latest release tag.
 | `--upgrade --develop` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |
 | `--upgrade --develop --force` | `cargo install githubtemplaterust --force --git https://github.com/Ogekuri/GitHub-Template-Rust.git --branch develop` |
 
-`cargo install --force` subsumes the full re-download and reinstallation
-semantics, so the plain and the forced crates.io variants share one identical
-command. On non-Linux operating systems nothing is executed: the tool prints a
-warning and the matching manual command from the table. `--develop` and
-`--force` are accepted exclusively as `--upgrade` modifiers; any other
-combination falls back to the normal dispatch behavior.
+`cargo install --force` subsumes the full re-download and reinstallation semantics, so the plain and the forced crates.io variants share one identical command. On non-Linux operating systems nothing is executed: the tool prints a warning and the matching manual command from the table. `--develop` and `--force` are accepted exclusively as `--upgrade` modifiers; any other combination falls back to the normal dispatch behavior.
 
 ### `--uninstall` (Linux)
 
@@ -202,8 +183,7 @@ combination falls back to the normal dispatch behavior.
 githubtemplaterust --uninstall
 ```
 
-Executes `cargo uninstall githubtemplaterust` on Linux; on any other platform it
-prints a warning and the manual command `cargo uninstall githubtemplaterust`.
+Executes `cargo uninstall githubtemplaterust` on Linux; on any other platform it prints a warning and the manual command `cargo uninstall githubtemplaterust`.
 
 ## Configuration
 

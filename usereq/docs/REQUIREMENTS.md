@@ -232,6 +232,16 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-088**: MUST attach every file of the restored `dist/` to the GitHub release through the `files` input of `softprops/action-gh-release`.
 - **DES-089**: MUST keep `.gitignore` excluding the `dist/` directory so no distribution artifact becomes tracked.
 - **DES-090**: MUST remove the `dist/` directory at the repository root during `scripts/clean.sh` execution.
+- **DES-091**: MUST begin every README.md chapter, defined as each level-1 heading section, with its `TODO:` instruction line(s) placed immediately after the heading and before any other chapter content.
+- **DES-092**: MUST keep the two title-chapter TODO lines: the post-`scripts/rename-me.sh` README completion instruction and the badges/description finalization instruction preserving formatting, structure, and menu sections.
+- **DES-093**: MUST keep the Feature Highlights TODO instructing completion with a brief, easy-to-read paragraph whose bulleted list summarizes the application's highest-value features.
+- **DES-094**: MUST keep the Quick Start TODO instructing completion with a first-use bring-up paragraph following the Installation, Configuration, Execution flow and omitting optional configuration details.
+- **DES-095**: MUST keep the Requirements TODO instructing completion with the prerequisite list for installing, configuring, or running the application, including third-party applications and external services.
+- **DES-096**: MUST keep the User's Guide TODO instructing completion with in-depth installation, execution, and removal (Install/Uninstall) descriptions plus the advanced configuration omitted from Quick Start.
+- **DES-097**: MUST keep the Documentation TODO instructing completion with information not placeable in other sections, organized into logical H2 and H3 sub-sections following documentation best practices.
+- **DES-098**: MUST keep the License TODO instructing review of all information regarding the application's usage license.
+- **DES-099**: MUST keep the Acknowledgments TODO instructing completion with acknowledgments to the authors of the projects from which the application derives or drew inspiration.
+- **DES-100**: MUST keep README.md free of unnecessary line-wrap breaks: every paragraph, list item, and table row occupies exactly one line, while headings, code blocks, and HTML element lines keep their required structure.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -345,3 +355,5 @@ Options:
 - **TST-037**: MUST express every mocked crates.io release version that the automatic check compares as the `VERSION` constant or a constant-derived older value, keeping gated-check tests valid across galias release bumps.
 - **TST-038**: MUST verify DES-084 through DES-088 by parsing `.github/workflows/release-npm.yml`; pass iff the `build` job runs `scripts/build.sh` and uploads `dist/` as artifact `dist`, the `release` job needs `build` and restores that artifact into `dist/`, and `files: dist/*` is declared.
 - **TST-039**: MUST verify DES-089 with `git check-ignore -v --no-index`; pass iff `dist/` is ignored so no distribution artifact becomes tracked.
+- **TST-040**: MUST verify DES-091 through DES-099 by parsing README.md; pass iff every level-1 heading is immediately followed by its TODO line(s) carrying the mandated instructions.
+- **TST-041**: MUST verify DES-100 by scanning README.md outside fenced code blocks, headings, and HTML element lines; pass iff no sentence-continuation line break (line-wrap) remains.
