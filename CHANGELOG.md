@@ -1,7 +1,9 @@
 # Changelog
 
-## [0.0.2](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2) - 2026-11-26
+## [0.0.3](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3) - 2026-11-27
 ### ⛰️  Features
+- mandate README chapter TODOs and unwrap line-wrapped paragraphs [useReq] *(readme)*
+  REQUIREMENTS.md: add DES-091..DES-099 mandating the README.md per-chapter TODO lines with their current placement and instructions, DES-100 mandating no unnecessary line-wrap breaks, and TST-040/TST-041 verification procedures.; README.md: join the six line-wrapped paragraphs (CAUTION blockquote, description block, two version-report notes, upgrade-variants, uninstall) into single lines; all TODO lines unchanged.
 - package pre-built dist/ artifacts and attach them to the GitHub release [useReq] *(build)*
   build.sh assembles dist/ with the bundle archive githubtemplaterust-<version>-<triple>.tar.gz, the .crate archive, and SHA256SUMS (DES-074 to DES-082); release workflow: new build job runs scripts/build.sh and uploads dist/ (DES-084 to DES-086); release job restores it and attaches every file (DES-087, DES-088); clean.sh removes dist/ (DES-090); .gitignore excludes dist/ (DES-089); rename-me.sh prunes dist/ (DES-064); SRS: PRJ-007, DES-018, DES-025, DES-042, DES-043, TST-016, TST-021, TST-022 adjusted; DES-074 to DES-090, TST-038, TST-039, A-21, A-22 added; tests: workflow, clean, build double-run, and .gitignore contracts updated (TST-012, TST-015, TST-016, TST-020 to TST-023, TST-038, TST-039)
 - Downgrade version number to 0.0.0.
@@ -26,6 +28,25 @@
   `scripts/templaterust.sh` aborted with exit 101 (`no matching package named ... found`) on a cargo home without the Cargo.lock dependencies, because `cargo run --frozen` resolves offline (PRJ-002).; Add an offline `cargo fetch --frozen` probe and one `cargo fetch --locked` download when the cache is incomplete; Cargo.lock is never rewritten (CTN-013).; When the prefetch is impossible, print the recovery command on stderr and exit 1; stdout stays the exact CLI output (REQ-016, REQ-021, REQ-023).; Tests: recovery-path reproducer plus opt-in fresh-cache download reproducer (TST-029).; Docs: README launcher description.
 
 ### 🚜  Changes
+- persist only non-default configuration values [useReq] *(config)*
+  Store sparse configuration state: prune_default_values removes
+  schema-default members and emptied sections before validation and the
+  atomic write (REQ-049..REQ-051, DES-101); --set of a default value now
+  removes the member. Bootstrap writes an empty JSON object (REQ-052),
+  validation accepts absent schema members while rejecting unknown ones
+  (REQ-053), and --get resolves stored overrides or schema defaults
+  (REQ-016). Requirements, workflow, references, and tests updated
+  (TST-042).
+- BREAKING CHANGE: rename release-npm.yml to release-cargo.yml [useReq] *(workflows)*
+  Rename the crates.io release workflow file to release-cargo.yml (DES-016),
+  keeping OIDC Trusted Publishing (DES-017: id-token: write at workflow and
+  publish-crates-io job level, tokenless cargo publish --locked, master gate).
+  Propagate the new path across the SRS (A-15, CTN-010, DES-002, DES-009,
+  DES-015, DES-016, DES-041, DES-067, DES-084, TST-012/015/020/021/038),
+  rename-me.sh publish-workflow pre-pass (DES-067), build.sh doc comment,
+  README.md release section, and the 5 workflow-contract test fixtures.
+  Verified: cargo test 58 passed / 0 failed (4 opt-in ignored); req-static-check
+  clean. The crates.io trusted publisher must declare workflow release-cargo.yml.
 - derive installed-version expectations from VERSION constant [useReq] *(tests)*
   Add TST-036/TST-037: unit tests derive every installed-version
   expectation from the compiled VERSION constant and express gate-mocked
@@ -36,9 +57,12 @@
 - align DES-022 with cargo package --no-verify [useReq] *(requirements)*
   DES-022 now mandates `cargo build --release` and `cargo package --no-verify`; cargo rejects `--release` for the package subcommand.; No source change: scripts/build.sh already executes both mandated commands; A-20, DES-023, DES-024, DES-025, and TST-016 unchanged.; usereq/docs/WORKFLOW.md and usereq/docs/REFERENCES.md unchanged: no delta under src/.; Verified: cargo test 52 passed plus 3 opt-in heavy tests; TST-016 heavy test passed; req-static-check clean.
 
+### 📚  Documentation
+- Update README.md file.
+
 
 # History
 
-- \[0.0.2\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2
+- \[0.0.3\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3
 
-[0.0.2]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.2
+[0.0.3]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.3
