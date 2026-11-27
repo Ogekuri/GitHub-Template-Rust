@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.6](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6) - 2026-11-27
+## [0.0.7](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.7) - 2026-11-27
 ### ⛰️  Features
 - mandate README chapter TODOs and unwrap line-wrapped paragraphs [useReq] *(readme)*
   REQUIREMENTS.md: add DES-091..DES-099 mandating the README.md per-chapter TODO lines with their current placement and instructions, DES-100 mandating no unnecessary line-wrap breaks, and TST-040/TST-041 verification procedures.; README.md: join the six line-wrapped paragraphs (CAUTION blockquote, description block, two version-report notes, upgrade-variants, uninstall) into single lines; all TODO lines unchanged.
@@ -83,10 +83,11 @@
 
 ### 📚  Documentation
 - Update README.md file.
+- Update README.md file.
 
 
 # History
 
-- \[0.0.6\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6
+- \[0.0.7\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.7
 
-[0.0.6]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.6
+[0.0.7]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.0.7
