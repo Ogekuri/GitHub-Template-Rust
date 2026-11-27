@@ -1,7 +1,7 @@
 //! @file githubtemplaterust.rs
 //! @brief HDT integration suite (Generator mode) covering TST-001 to
-//!        TST-032 for the `githubtemplaterust` CLI, its release workflow,
-//!        its packaging metadata, and its repository tooling scripts.
+//!        TST-032 and TST-042 for the `githubtemplaterust` CLI, its release
+//!        workflow, its packaging metadata, and its repository tooling scripts.
 //! @details HDT static-analysis artifact (Generator mode, section 7.1):
 //!          - UUTs and levels: L0 = `version_check::parse_version`,
 //!            `version_check::human_timestamp`, `version_check::gate_allows_request`,
@@ -14,7 +14,8 @@
 //!            `management::cmd_upgrade`, `management::cmd_uninstall`,
 //!            `config::handle_get`, `config::handle_set`, `config::handle_unset`,
 //!            `config::handle_print_raw`, `config_render::handle_print`,
-//!            `config_render::handle_info`, `config::atomic_write_json`;
+//!            `config_render::handle_info`, `config::atomic_write_json`,
+//!            `config::prune_default_values`;
 //!            L2 = `core::dispatch`; L3 = the deployed binaries
 //!            `githubtemplaterust` and `templaterust` and the repository
 //!            tooling scripts.
@@ -1431,7 +1432,8 @@ fn test_print_and_info_render_schema_tree_golden() {
     }
     assert_eq!(
         fs::read_to_string(config_file(&home)).unwrap(),
-        "{\n  \"version_check\": {\n    \"disable-version-check\": \"no\"\n  }\n}\n"
+        "{}\n",
+        "REQ-052: bootstrap stores the empty object of the sparse storage (REQ-049)"
     );
 }
 
@@ -1740,9 +1742,7 @@ fn test_config_cli_fails_cleanly_on_invalid_file_and_bootstraps_when_absent() {
         ("[1]", "Error: configuration root must be a JSON object; got array\n"),
         (r#"{"version_check":5}"#, "Error: section version_check must be a JSON object; got number\n"),
         (r#"{"version_check":{"disable-version-check":true}}"#, "Error: invalid value for version_check:disable-version-check: true; allowed values: no, yes\n"),
-        (r#"{"version_check":{}}"#, "Error: section version_check parameters mismatch; missing: ['disable-version-check']\n"),
         (r#"{"version_check":{"disable-version-check":"no","extra":1}}"#, "Error: section version_check parameters mismatch; unknown: ['extra']\n"),
-        (r#"{}"#, "Error: configuration sections mismatch; missing sections: ['version_check']\n"),
     ] {
         write_config(&home, text);
         let outcome = run(&["--get", "version_check:disable-version-check"], &mut gated_runtime(&home));
@@ -1753,6 +1753,73 @@ fn test_config_cli_fails_cleanly_on_invalid_file_and_bootstraps_when_absent() {
         config::config_path(Path::new("/home/user")).to_str(),
         Some("/home/user/.config/githubtemplaterust/config.json")
     );
+}
+
+/// @brief REQ-049 to REQ-053, DES-101 (TST-042): the configuration file
+///        stores only non-default values.
+/// @details expected_output = empty-object bootstrap, removal of
+///          default-valued members through `--set` of the schema default
+///          and through every `--unset`, exactly one override member after
+///          a non-default `--set`, default resolution through `--get`, and
+///          successful validation of sparse files written directly;
+///          expected_exception = none.
+#[test]
+fn test_config_file_stores_only_non_default_values() {
+    let sandbox = TempDir::new("sparse-storage");
+    let home = sandbox.home();
+    let step = |args: &[&str]| run(args, &mut gated_runtime(&home));
+    let path = "version_check:disable-version-check";
+
+    // REQ-052: the absent file bootstraps as an empty JSON object.
+    assert_eq!(step(&["--get", path]).stdout, "\"no\"\n");
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
+
+    // REQ-050: `--set` of the schema default removes the member (REQ-051).
+    let outcome = step(&["--set", path, "no"]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
+
+    // REQ-049: the non-default value persists as the only override member.
+    let outcome = step(&["--set", path, "yes"]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(
+        fs::read_to_string(config_file(&home)).unwrap(),
+        "{\n  \"version_check\": {\n    \"disable-version-check\": \"yes\"\n  }\n}\n"
+    );
+
+    // REQ-051: `--unset` removes the member and the emptied section.
+    let outcome = step(&["--unset", path]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
+    assert_eq!(step(&["--get", path]).stdout, "\"no\"\n");
+    assert_eq!(
+        step(&["--get", "version_check"]).stdout,
+        "{\"disable-version-check\": \"no\"}\n"
+    );
+
+    // REQ-018, REQ-051: a whole-section `--unset` is removal-only.
+    let outcome = step(&["--unset", "version_check"]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
+
+    // DES-101: a whole-section `--set` holding only defaults stores `{}`.
+    let outcome = step(&[
+        "--set",
+        "version_check",
+        "{\"disable-version-check\":\"no\"}",
+    ]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
+
+    // REQ-053: sparse files written directly validate and resolve defaults.
+    write_config(
+        &home,
+        r#"{"version_check":{"disable-version-check":"yes"}}"#,
+    );
+    assert_eq!(step(&["--get", path]).stdout, "\"yes\"\n");
+    let outcome = step(&["--unset", "version_check"]);
+    assert_eq!((outcome.code, outcome.stderr.as_str()), (0, ""));
+    assert_eq!(fs::read_to_string(config_file(&home)).unwrap(), "{}\n");
 }
 
 /// @brief DES-014: atomic persistence keeps the prior file and leaves no

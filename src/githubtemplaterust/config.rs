@@ -12,7 +12,14 @@
 //!          with exit status 1, and never mutate state on rejected
 //!          operations (REQ-023). Every file operation targets an explicit
 //!          path so tests isolate the store inside a temporary `$HOME`.
-//! @satisfies DES-010 DES-011 DES-014 REQ-016 REQ-017 REQ-018 REQ-022 REQ-023 REQ-042 REQ-043 REQ-044 PRJ-006
+//!          Storage is sparse (REQ-049): the persisted file holds only
+//!          parameters whose values differ from their schema defaults;
+//!          default-valued members are pruned before validation and every
+//!          atomic write, an all-default configuration reduces to an empty
+//!          JSON object (REQ-050, REQ-051, DES-101), bootstrap writes that
+//!          empty object (REQ-052), and validation accepts files with
+//!          absent schema members while rejecting unknown members (REQ-053).
+//! @satisfies DES-010 DES-011 DES-014 DES-101 REQ-016 REQ-017 REQ-018 REQ-022 REQ-023 REQ-042 REQ-043 REQ-044 REQ-049 REQ-050 REQ-051 REQ-052 REQ-053 PRJ-006
 
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
@@ -210,6 +217,9 @@ pub fn config_path(home: &Path) -> PathBuf {
 ///          canonical schema order (insertion order of the ordered map).
 ///          Complexity: O(number of parameters).
 /// @return JSON object holding every schema default.
+/// @note The result is the effective default view (display projection,
+///       usage samples, default-value pruning); it is never persisted
+///       verbatim because storage keeps only non-default values (REQ-049).
 pub fn default_config() -> Value {
     Value::Object(
         SCHEMA
@@ -233,6 +243,47 @@ pub fn default_config() -> Value {
             })
             .collect(),
     )
+}
+
+/// @brief Prune schema-default values from a configuration payload.
+/// @details Schema-driven normalization (DES-101): every schema parameter
+///          stored with a value equal to its schema default is removed,
+///          and every section left without members is removed from the
+///          root, so the payload holds only non-default overrides
+///          (REQ-049, REQ-050, REQ-051). Absent members, non-object
+///          branches, and non-schema keys are left untouched for
+///          `validate_config` to accept or reject. Complexity:
+///          O(number of schema parameters).
+/// @param payload Configuration payload to prune (never mutated).
+/// @return Pruned copy holding only values differing from the schema defaults.
+/// @satisfies REQ-049 REQ-050 REQ-051 DES-101
+pub fn prune_default_values(payload: &Value) -> Value {
+    let defaults = default_config();
+    let mut pruned = payload.clone();
+    let Some(root) = pruned.as_object_mut() else {
+        return pruned;
+    };
+    let mut empty_sections: Vec<&'static str> = Vec::new();
+    for section in SCHEMA {
+        let Some(branch) = root.get_mut(section.token).and_then(Value::as_object_mut) else {
+            continue;
+        };
+        for param in section.params {
+            let default = defaults
+                .get(section.token)
+                .and_then(|defaults_branch| defaults_branch.get(param.token));
+            if branch.get(param.token) == default {
+                branch.remove(param.token);
+            }
+        }
+        if branch.is_empty() {
+            empty_sections.push(section.token);
+        }
+    }
+    for token in empty_sections {
+        root.remove(token);
+    }
+    pruned
 }
 
 /// @brief Serialize one JSON value as one compact JSON document.
@@ -323,41 +374,30 @@ fn sorted(tokens: &mut Vec<&str>) {
     tokens.dedup();
 }
 
-/// @brief Build a key-set mismatch diagnostic.
+/// @brief Build an unknown-key diagnostic.
+/// @details Absent schema members are valid sparse storage (REQ-053), so
+///          only unknown keys produce mismatch diagnostics.
 /// @param prefix Message prefix naming the mismatched level.
-/// @param unknown_label Label of the unexpected-key clause.
-/// @param unknown Unexpected keys.
-/// @param missing_label Label of the absent-key clause.
-/// @param missing Absent keys.
-/// @return Diagnostic listing only the non-empty clauses.
-fn mismatch_message(
-    prefix: &str,
-    unknown_label: &str,
-    unknown: &[&str],
-    missing_label: &str,
-    missing: &[&str],
-) -> String {
-    let mut message = prefix.to_owned();
-    if !unknown.is_empty() {
-        message.push_str(&format!("; {unknown_label}: {}", bracketed(unknown)));
-    }
-    if !missing.is_empty() {
-        message.push_str(&format!("; {missing_label}: {}", bracketed(missing)));
-    }
-    message
+/// @param label Label of the unknown-key clause.
+/// @param unknown Unknown keys.
+/// @return Diagnostic naming the unknown keys.
+fn unknown_keys_message(prefix: &str, label: &str, unknown: &[&str]) -> String {
+    format!("{prefix}; {label}: {}", bracketed(unknown))
 }
 
-/// @brief Validate a complete configuration against the schema.
-/// @details Strict validation: JSON object root, exact section key set,
-///          exact parameter key set per section, and Selection values
-///          restricted to the parameter enum. Fails without any mutation;
-///          callers reject the operation on error (REQ-023). Complexity:
-///          O(total number of schema parameters).
+/// @brief Validate a configuration payload against the schema (sparse form).
+/// @details JSON object root; unknown section and parameter keys are
+///          rejected; schema sections and parameters absent from the
+///          payload are valid and resolve to their schema defaults
+///          (REQ-053); present Selection values are restricted to the
+///          parameter enum. Fails without any mutation; callers reject the
+///          operation on error (REQ-023). Complexity: O(payload size +
+///          number of schema parameters).
 /// @param payload Parsed JSON configuration payload.
-/// @return `Ok(())` when the payload conforms to the schema.
-/// @exception ConfigError On root-type, section-key, parameter-key, or
+/// @return `Ok(())` when the payload conforms to the sparse schema contract.
+/// @exception ConfigError On root-type, unknown-key, branch-type, or
 ///            enum-membership mismatch; the message names the offending path.
-/// @satisfies DES-010 REQ-017 REQ-018 REQ-022 REQ-042
+/// @satisfies DES-010 REQ-017 REQ-018 REQ-022 REQ-042 REQ-049 REQ-053
 pub fn validate_config(payload: &Value) -> Result<(), ConfigError> {
     let Some(root) = payload.as_object() else {
         return Err(ConfigError::new(format!(
@@ -370,24 +410,18 @@ pub fn validate_config(payload: &Value) -> Result<(), ConfigError> {
         .map(String::as_str)
         .filter(|token| section(token).is_none())
         .collect();
-    let mut missing_sections: Vec<&str> = SCHEMA
-        .iter()
-        .map(|spec| spec.token)
-        .filter(|token| !root.contains_key(*token))
-        .collect();
     sorted(&mut unknown_sections);
-    sorted(&mut missing_sections);
-    if !unknown_sections.is_empty() || !missing_sections.is_empty() {
-        return Err(ConfigError::new(mismatch_message(
+    if !unknown_sections.is_empty() {
+        return Err(ConfigError::new(unknown_keys_message(
             "configuration sections mismatch",
             "unknown sections",
             &unknown_sections,
-            "missing sections",
-            &missing_sections,
         )));
     }
     for section in SCHEMA {
-        let branch_value = &root[section.token];
+        let Some(branch_value) = root.get(section.token) else {
+            continue;
+        };
         let Some(branch) = branch_value.as_object() else {
             return Err(ConfigError::new(format!(
                 "section {} must be a JSON object; got {}",
@@ -400,25 +434,18 @@ pub fn validate_config(payload: &Value) -> Result<(), ConfigError> {
             .map(String::as_str)
             .filter(|token| section.param(token).is_none())
             .collect();
-        let mut missing_params: Vec<&str> = section
-            .params
-            .iter()
-            .map(|param| param.token)
-            .filter(|token| !branch.contains_key(*token))
-            .collect();
         sorted(&mut unknown_params);
-        sorted(&mut missing_params);
-        if !unknown_params.is_empty() || !missing_params.is_empty() {
-            return Err(ConfigError::new(mismatch_message(
+        if !unknown_params.is_empty() {
+            return Err(ConfigError::new(unknown_keys_message(
                 &format!("section {} parameters mismatch", section.token),
                 "unknown",
                 &unknown_params,
-                "missing",
-                &missing_params,
             )));
         }
         for param in section.params {
-            let value = &branch[param.token];
+            let Some(value) = branch.get(param.token) else {
+                continue;
+            };
             if !value.as_str().is_some_and(|text| param.allows(text)) {
                 return Err(ConfigError::new(format!(
                     "invalid value for {}:{}: {}; allowed values: {}",
@@ -568,14 +595,18 @@ pub fn atomic_write_json(path: &Path, payload: &Value) -> Result<(), ConfigError
     Ok(())
 }
 
-/// @brief Create missing directories and initialize missing defaults.
+/// @brief Create missing directories and bootstrap an absent file.
 /// @details Applicable configuration commands call this before executing.
-///          Never overwrites an existing file, valid or not; strict loaders
+///          The absent file initializes as an empty JSON object (REQ-052):
+///          storage holds only non-default values (REQ-049) and an
+///          all-default configuration persists as `{}` (REQ-051). Never
+///          overwrites an existing file, valid or not; strict loaders
 ///          surface invalid files as errors. Complexity: O(1).
 /// @param path Global configuration file path.
-/// @return `Ok(())` when the file exists or was written with the defaults.
+/// @return `Ok(())` when the file exists or was written as `{}`.
 /// @exception ConfigError When directories cannot be created or the
-///            default file cannot be written.
+///            bootstrap file cannot be written.
+/// @satisfies REQ-049 REQ-051 REQ-052
 pub fn ensure_bootstrapped(path: &Path) -> Result<(), ConfigError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| {
@@ -583,7 +614,7 @@ pub fn ensure_bootstrapped(path: &Path) -> Result<(), ConfigError> {
         })?;
     }
     if !path.exists() {
-        atomic_write_json(path, &default_config()).map_err(|error| {
+        atomic_write_json(path, &Value::Object(Map::new())).map_err(|error| {
             ConfigError::new(format!(
                 "cannot initialize configuration: {}",
                 error.message
@@ -614,13 +645,17 @@ fn read_payload(path: &Path) -> Result<Value, ConfigError> {
 }
 
 /// @brief Load and strictly validate the global configuration.
-/// @details Reads the file at `path`, parses JSON, and applies
-///          `validate_config`; every failure raises instead of partially
-///          succeeding (REQ-022, REQ-023). Complexity: O(file length).
+/// @details Reads the file at `path`, parses JSON, and applies the sparse
+///          `validate_config`: absent schema members are valid defaults
+///          (REQ-053) and unknown members are rejected; every other
+///          failure raises instead of partially succeeding (REQ-022,
+///          REQ-023). Complexity: O(file length).
 /// @param path Global configuration file path.
-/// @return Validated configuration payload.
+/// @return Validated sparse configuration payload (stored overrides only,
+///         REQ-049).
 /// @exception ConfigError When the file is absent, unreadable, malformed
 ///            JSON, or schema-invalid.
+/// @satisfies REQ-049 REQ-053
 pub fn load_strict(path: &Path) -> Result<Value, ConfigError> {
     let payload = read_payload(path)?;
     validate_config(&payload)?;
@@ -666,6 +701,44 @@ pub fn load_display(path: &Path) -> Result<Value, ConfigError> {
         display.insert(section.token.to_owned(), Value::Object(projected));
     }
     Ok(Value::Object(display))
+}
+
+/// @brief Materialize the effective configuration from a sparse payload.
+/// @details Starts from the schema defaults (`default_config`) and overlays
+///          every schema member present in the sparse payload (REQ-049),
+///          so direct schema indexing sees one value per member: the stored
+///          override, or the schema default when the file omits it
+///          (REQ-016, REQ-053). The caller validates the payload first, so
+///          unknown keys cannot occur. Complexity: O(number of schema
+///          parameters).
+/// @param payload Validated sparse configuration payload.
+/// @return Full-schema payload holding the effective values.
+/// @satisfies REQ-016 REQ-049 REQ-053
+fn effective_config(payload: &Value) -> Value {
+    let mut effective = default_config();
+    let Some(source) = payload.as_object() else {
+        return effective;
+    };
+    let Some(target) = effective.as_object_mut() else {
+        return effective;
+    };
+    for section in SCHEMA {
+        let Some(branch) = source.get(section.token).and_then(Value::as_object) else {
+            continue;
+        };
+        let Some(target_branch) = target
+            .get_mut(section.token)
+            .and_then(Value::as_object_mut)
+        else {
+            continue;
+        };
+        for param in section.params {
+            if let Some(value) = branch.get(param.token) {
+                target_branch.insert(param.token.to_owned(), value.clone());
+            }
+        }
+    }
+    effective
 }
 
 /// @brief Report whether the automatic version check is disabled.
@@ -845,36 +918,23 @@ fn root_mut(payload: &mut Value) -> Result<&mut Map<String, Value>, ConfigError>
     })
 }
 
-/// @brief Borrow a mutable section branch, rejecting non-object branches.
-/// @details Panic-free replacement for `Value` index mutation: a missing
-///          or non-object branch yields a `ConfigError` instead of a panic.
-/// @param root Payload owning the branch.
-/// @param token Section token of the branch.
-/// @return Mutable reference to the branch object.
-/// @exception ConfigError When the branch is absent or not an object.
-fn branch_mut<'a>(
-    root: &'a mut Value,
-    token: &str,
-) -> Result<&'a mut Map<String, Value>, ConfigError> {
-    root.as_object_mut()
-        .and_then(|object| object.get_mut(token))
-        .and_then(Value::as_object_mut)
-        .ok_or_else(|| ConfigError::new(format!("section {token} must be a JSON object")))
-}
-
-/// @brief Apply a validated `--set` mutation and return the result.
+/// @brief Apply a validated `--set` mutation and return the sparse result.
 /// @details Depth 1 replaces the whole section with a parsed
 ///          schema-compatible JSON object; depth 2 parses the operand into
-///          the parameter schema type (REQ-017). The resulting
-///          configuration is validated in full before returning; the input
-///          payload is never mutated. Complexity: O(payload size).
-/// @param payload Current validated configuration.
+///          the parameter schema type (REQ-017) and creates the section
+///          branch when the sparse file omits it. The mutation is then
+///          normalized by `prune_default_values` (DES-101) so
+///          default-valued members are not persisted (REQ-049, REQ-050,
+///          REQ-051), and the pruned configuration is validated before
+///          returning; the input payload is never mutated. Complexity:
+///          O(payload size).
+/// @param payload Current validated sparse configuration.
 /// @param path Raw canonical target path.
 /// @param raw Raw value operand from the CLI.
-/// @return New validated configuration.
+/// @return New validated configuration pruned of default-valued members.
 /// @exception ConfigError On path, JSON, type, enum, or whole-config
 ///            validation failure; no mutation occurs.
-/// @satisfies REQ-017 REQ-023
+/// @satisfies REQ-017 REQ-023 REQ-049 REQ-050 REQ-051 DES-101
 pub fn set_value(payload: &Value, path: &str, raw: &str) -> Result<Value, ConfigError> {
     let resolved = resolve_path(path)?;
     let mut updated = payload.clone();
@@ -890,40 +950,56 @@ pub fn set_value(payload: &Value, path: &str, raw: &str) -> Result<Value, Config
         }
         ConfigPath::Parameter { section, param } => {
             let value = parse_value(param, raw)?;
-            branch_mut(&mut updated, section.token)?
-                .insert(param.token.to_owned(), Value::String(value));
+            let branch = root_mut(&mut updated)?
+                .entry(section.token.to_owned())
+                .or_insert_with(|| Value::Object(Map::new()));
+            let Some(object) = branch.as_object_mut() else {
+                return Err(ConfigError::new(format!(
+                    "section {} must be a JSON object",
+                    section.token
+                )));
+            };
+            object.insert(param.token.to_owned(), Value::String(value));
         }
     }
-    validate_config(&updated)?;
-    Ok(updated)
+    let pruned = prune_default_values(&updated);
+    validate_config(&pruned)?;
+    Ok(pruned)
 }
 
 /// @brief Apply an `--unset` restore-to-default mutation.
-/// @details Depth 1 restores all section parameter defaults; depth 2
-///          restores one parameter default (REQ-018). The resulting
-///          configuration is validated before returning; the input payload
-///          is never mutated. Complexity: O(payload size).
-/// @param payload Current validated configuration.
+/// @details Depth 1 removes the whole section from the payload; depth 2
+///          removes the parameter member from its section (REQ-018):
+///          absent members resolve to their schema defaults, so removal is
+///          the sparse storage form of the default restore (REQ-049,
+///          REQ-051). A missing section or parameter is a no-op. The
+///          mutation is normalized by `prune_default_values` (DES-101) and
+///          validated before returning; the input payload is never mutated.
+///          Complexity: O(payload size).
+/// @param payload Current validated sparse configuration.
 /// @param path Raw canonical target path.
-/// @return New validated configuration.
+/// @return New validated configuration pruned of default-valued members.
 /// @exception ConfigError On path resolution or validation failure.
-/// @satisfies REQ-018 REQ-023
+/// @satisfies REQ-018 REQ-023 REQ-049 REQ-051 DES-101
 pub fn unset_value(payload: &Value, path: &str) -> Result<Value, ConfigError> {
     let resolved = resolve_path(path)?;
-    let defaults = default_config();
     let mut updated = payload.clone();
-    match resolved {
-        ConfigPath::Section(section) => {
-            let replacement = defaults[section.token].clone();
-            root_mut(&mut updated)?.insert(section.token.to_owned(), replacement);
-        }
-        ConfigPath::Parameter { section, param } => {
-            let replacement = defaults[section.token][param.token].clone();
-            branch_mut(&mut updated, section.token)?.insert(param.token.to_owned(), replacement);
+    {
+        let root = root_mut(&mut updated)?;
+        match resolved {
+            ConfigPath::Section(section) => {
+                root.remove(section.token);
+            }
+            ConfigPath::Parameter { section, param } => {
+                if let Some(branch) = root.get_mut(section.token).and_then(Value::as_object_mut) {
+                    branch.remove(param.token);
+                }
+            }
         }
     }
-    validate_config(&updated)?;
-    Ok(updated)
+    let pruned = prune_default_values(&updated);
+    validate_config(&pruned)?;
+    Ok(pruned)
 }
 
 /// @brief Extract the operand tokens following one CLI flag.
@@ -1039,17 +1115,21 @@ fn single(operands: Vec<String>) -> String {
 }
 
 /// @brief Execute `--get Path` (REQ-016).
-/// @details Bootstraps storage, loads strictly, resolves the canonical
-///          path, and prints the resolved value as one valid JSON document
-///          on the success writer without decoration (JSON-quoted strings,
-///          objects for sections). Complexity: O(file length).
+/// @details Bootstraps storage, loads and strictly validates the sparse
+///          file (REQ-053), materializes the effective configuration
+///          (schema defaults overlaid with the stored overrides, REQ-049),
+///          resolves the canonical path, and prints the resolved value —
+///          the stored override, or the schema default when the file omits
+///          it — as one valid JSON document on the success writer without
+///          decoration (JSON-quoted strings, objects for sections).
+///          Complexity: O(file length).
 /// @param args CLI argument tokens excluding the program name.
 /// @param config_file Global configuration file path.
 /// @param out Writer receiving the JSON document on success.
 /// @param err Writer receiving the diagnostic on failure.
 /// @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 /// @exception io::Error When a writer fails.
-/// @satisfies REQ-016 REQ-022 REQ-023
+/// @satisfies REQ-016 REQ-022 REQ-023 REQ-049 REQ-053
 pub fn handle_get(
     args: &[String],
     config_file: &Path,
@@ -1059,7 +1139,7 @@ pub fn handle_get(
     let outcome = (|| -> Result<String, ConfigError> {
         let path = single(operand_values(args, "--get", 1, 1)?);
         ensure_bootstrapped(config_file)?;
-        let payload = load_strict(config_file)?;
+        let payload = effective_config(&load_strict(config_file)?);
         let value = get_value(&payload, &resolve_path(&path)?);
         Ok(json_document(value))
     })();
@@ -1073,8 +1153,9 @@ pub fn handle_get(
 }
 
 /// @brief Execute `--set Path Value` (REQ-017, DES-014).
-/// @details Parses `Value` into the schema type, validates the entire
-///          resulting configuration, and persists atomically; success is
+/// @details Parses `Value` into the schema type, normalizes the resulting
+///          configuration by pruning default-valued members (DES-101,
+///          REQ-049), validates it, and persists atomically; success is
 ///          silent and any rejection leaves the stored file untouched.
 ///          Complexity: O(file length).
 /// @param args CLI argument tokens excluding the program name.
@@ -1083,7 +1164,7 @@ pub fn handle_get(
 /// @param err Writer receiving the diagnostic on failure.
 /// @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 /// @exception io::Error When a writer fails.
-/// @satisfies REQ-017 REQ-022 REQ-023 DES-014
+/// @satisfies REQ-017 REQ-022 REQ-023 REQ-049 REQ-050 REQ-051 DES-014 DES-101
 pub fn handle_set(
     args: &[String],
     config_file: &Path,
@@ -1109,15 +1190,17 @@ pub fn handle_set(
 }
 
 /// @brief Execute `--unset Path` (REQ-018, DES-014).
-/// @details Restores the targeted parameter or section to schema defaults
-///          and persists atomically; success is silent. Complexity: O(file length).
+/// @details Restores the targeted parameter or section to its schema
+///          default by removing the stored members (sparse storage,
+///          REQ-049, REQ-051) and persists atomically; success is silent.
+///          Complexity: O(file length).
 /// @param args CLI argument tokens excluding the program name.
 /// @param config_file Global configuration file path.
 /// @param out Writer reserved for success output (none is produced).
 /// @param err Writer receiving the diagnostic on failure.
 /// @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 /// @exception io::Error When a writer fails.
-/// @satisfies REQ-018 REQ-022 REQ-023 DES-014
+/// @satisfies REQ-018 REQ-022 REQ-023 REQ-049 REQ-051 DES-014 DES-101
 pub fn handle_unset(
     args: &[String],
     config_file: &Path,

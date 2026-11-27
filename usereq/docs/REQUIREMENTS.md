@@ -242,6 +242,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-098**: MUST keep the License TODO instructing review of all information regarding the application's usage license.
 - **DES-099**: MUST keep the Acknowledgments TODO instructing completion with acknowledgments to the authors of the projects from which the application derives or drew inspiration.
 - **DES-100**: MUST keep README.md free of unnecessary line-wrap breaks: every paragraph, list item, and table row occupies exactly one line, while headings, code blocks, and HTML element lines keep their required structure.
+- **DES-101**: MUST implement default-value pruning as one schema-driven normalization applied before validation and atomic persistence of every `--set` and `--unset` mutation.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -283,8 +284,8 @@ Options:
 - **REQ-013**: MUST refresh the cache with the standard 3600-second idle-delay after every successful HTTPS check, regardless of comparison outcome (A-04).
 - **REQ-014**: MUST print a bright red message reporting the encountered error for any failed HTTPS check (HTTP 429, 503, timeout, or network error).
 - **REQ-015**: MUST write the cache with an idle-delay of 86400 seconds after any failed HTTPS check (A-05).
-- **REQ-016**: MUST provide `--get Path` printing the resolved value as one valid JSON document on stdout without decoration, labels, or confirmations.
-- **REQ-017**: MUST provide `--set Path Value` parsing Value into the schema type and persisting the fully validated configuration atomically.
+- **REQ-016**: MUST provide `--get Path` printing the resolved value (stored override, or schema default when the file omits it) as one valid JSON document on stdout without decoration, labels, or confirmations.
+- **REQ-017**: MUST provide `--set Path Value` parsing Value into the schema type and persisting the validated configuration pruned of default-valued members atomically (REQ-049).
 - **REQ-018**: MUST provide `--unset Path` restoring the targeted parameter or section to its schema default and persisting atomically.
 - **REQ-019**: MUST provide `--print [Path]` rendering current values as a box-drawing tree whose section headings carry `[Path: <canonical path>]`.
 - **REQ-020**: MUST provide `--info [Path]` rendering per-parameter type, constraints, description, default, and complete shell-valid `--set` and `--unset` command examples.
@@ -314,6 +315,11 @@ Options:
 - **REQ-046**: MUST treat version-check cache persistence as best effort: a failing cache write MUST NOT raise, print, or alter exit status and argument dispatch (refines REQ-010, A-06).
 - **REQ-047**: MUST compare versions by tolerant tuple parsing: every dot-separated component contributes its leading integer digits; missing or non-numeric prefixes evaluate as zero.
 - **REQ-048**: MUST execute the identical CLI dispatch of the `githubtemplaterust` binary when invoked through the deployed `templaterust` short-name binary.
+- **REQ-049**: MUST persist in the configuration file only parameters whose values differ from their schema defaults; default-valued members MUST NOT appear in the file.
+- **REQ-050**: MUST remove from the configuration file every parameter whose configured value equals its schema default, including through `--set` of the default value.
+- **REQ-051**: MUST omit every section left without persisted members after default-value pruning, reducing an all-default configuration to an empty JSON object.
+- **REQ-052**: MUST create an absent configuration file during storage bootstrap as an empty JSON object containing no configuration member.
+- **REQ-053**: MUST treat a persisted configuration with absent schema members as valid, applying schema defaults, while rejecting unknown members.
 
 ## 4. Test Requirements
 - **TST-001**: MUST verify REQ-001 and REQ-039 by running the CLI with no arguments and with `--help`; pass iff stdout equals the 3.2 template with `(x.y.z)` replaced by the current version.
@@ -357,3 +363,4 @@ Options:
 - **TST-039**: MUST verify DES-089 with `git check-ignore -v --no-index`; pass iff `dist/` is ignored so no distribution artifact becomes tracked.
 - **TST-040**: MUST verify DES-091 through DES-099 by parsing README.md; pass iff every level-1 heading is immediately followed by its TODO line(s) carrying the mandated instructions.
 - **TST-041**: MUST verify DES-100 by scanning README.md outside fenced code blocks, headings, and HTML element lines; pass iff no sentence-continuation line break (line-wrap) remains.
+- **TST-042**: MUST verify REQ-049 to REQ-053 in an isolated `$HOME`: a non-default `--set` persists exactly the override member; a default-valued `--set` and every `--unset` remove members leaving `{}`; bootstrap writes `{}`; `--get` resolves schema defaults; sparse files pass validation.

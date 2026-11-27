@@ -83,7 +83,7 @@ values need no I/O and cannot fail (REQ-026). Complexity: O(1).
 
 ---
 
-# config.rs | Rust | 1173L | 67 symbols | 8 imports | 394 comments
+# config.rs | Rust | 1256L | 68 symbols | 8 imports | 445 comments
 > Path: `src/githubtemplaterust/config.rs`
 
 ## Imports
@@ -100,65 +100,65 @@ use super::management::PROGRAM_NAME;
 
 ## Definitions
 
-- const `pub const CONFIG_DIR_SEGMENTS: [&str; 2] = [".config", PROGRAM_NAME];` (L32)
+- const `pub const CONFIG_DIR_SEGMENTS: [&str; 2] = [".config", PROGRAM_NAME];` (L39)
 - @brief Global configuration directory segments relative to `$HOME`.
 - @details Resolves to `$HOME/.config/githubtemplaterust` (CTN-008).
-- const `pub const CONFIG_FILE_NAME: &str = "config.json";` (L35)
+- const `pub const CONFIG_FILE_NAME: &str = "config.json";` (L42)
 - @brief Global configuration JSON file name.
-- const `pub const VERSION_CHECK_SECTION_TOKEN: &str = "version_check";` (L38)
+- const `pub const VERSION_CHECK_SECTION_TOKEN: &str = "version_check";` (L45)
 - @brief Canonical token of the version-check schema section.
-- const `pub const DISABLE_VERSION_CHECK_PARAM_TOKEN: &str = "disable-version-check";` (L41)
+- const `pub const DISABLE_VERSION_CHECK_PARAM_TOKEN: &str = "disable-version-check";` (L48)
 - @brief Canonical token of the automatic-check suppression parameter.
-- const `pub const DISABLE_VERSION_CHECK_ENUM: &[&str] = &["no", "yes"];` (L44)
+- const `pub const DISABLE_VERSION_CHECK_ENUM: &[&str] = &["no", "yes"];` (L51)
 - @brief Ordered allowed values of the suppression parameter (Selection, REQ-042).
-- const `pub const DISABLE_VERSION_CHECK_ENABLED_VALUE: &str = "yes";` (L47)
+- const `pub const DISABLE_VERSION_CHECK_ENABLED_VALUE: &str = "yes";` (L54)
 - @brief Enum token suppressing the automatic online check (REQ-043).
-- const `pub const DISABLE_VERSION_CHECK_DEFAULT_VALUE: &str = "no";` (L50)
+- const `pub const DISABLE_VERSION_CHECK_DEFAULT_VALUE: &str = "no";` (L57)
 - @brief Schema default keeping the automatic online check enabled (REQ-042).
-### struct `pub struct ParamSpec` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L57-68)
+### struct `pub struct ParamSpec` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L64-75)
 - @brief Canonical CLI path token of the parameter.
 - @brief Schema type label rendered in `--info` headings.
 
-### impl `impl ParamSpec` `priv` (L70-90)
+### impl `impl ParamSpec` `priv` (L77-97)
 - @brief Render the constraints fragment placed after the type label.
 - @details Counts the allowed values of the Selection parameter.
 - @return Constraint summary, for example `2 allowed values`.
-- fn `pub fn constraints(&self) -> String` (L74-76)
+- fn `pub fn constraints(&self) -> String` (L81-83)
   - @brief Render the constraints fragment placed after the type label.
   - @details Counts the allowed values of the Selection parameter.
   - @return Constraint summary, for example `2 allowed values`.
-- fn `pub fn allowed_values(&self) -> String` (L80-82)
+- fn `pub fn allowed_values(&self) -> String` (L87-89)
   - @brief Render the comma-separated list of allowed values.
   - @return Allowed values joined by `, `.
-- fn `pub fn allows(&self, value: &str) -> bool` (L87-89)
+- fn `pub fn allows(&self, value: &str) -> bool` (L94-96)
   - @brief Report whether one raw value is an allowed enum token.
   - @param value Raw value to test (case-sensitive).
   - @return `true` when `value` equals one allowed token.
 
-### struct `pub struct SectionSpec` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L97-104)
+### struct `pub struct SectionSpec` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L104-111)
 - @brief Canonical CLI path token of the section.
 - @brief Concise English description rendered in `--print` and `--info`.
 
-### impl `impl SectionSpec` `priv` (L106-116)
+### impl `impl SectionSpec` `priv` (L113-123)
 - @brief Look up a parameter descriptor by canonical token.
 - @details Case-sensitive comparison (REQ-022). Complexity: O(number of parameters).
 - @param token Exact parameter path token.
-- fn `pub fn param(&self, token: &str) -> Option<&'static ParamSpec>` (L111-115)
+- fn `pub fn param(&self, token: &str) -> Option<&'static ParamSpec>` (L118-122)
   - @brief Look up a parameter descriptor by canonical token.
   - @details Case-sensitive comparison (REQ-022). Complexity: O(number of parameters).
   - @param token Exact parameter path token.
   - @return Matching descriptor, or `None` when absent.
 
-- const `pub const DISABLE_VERSION_CHECK_PARAM: ParamSpec = ParamSpec {` (L119)
+- const `pub const DISABLE_VERSION_CHECK_PARAM: ParamSpec = ParamSpec {` (L126)
 - @brief Schema descriptor of the automatic-check suppression parameter (REQ-042).
-- const `pub const VERSION_CHECK_SECTION: SectionSpec = SectionSpec {` (L128)
+- const `pub const VERSION_CHECK_SECTION: SectionSpec = SectionSpec {` (L135)
 - @brief Schema descriptor of the version-check section.
-- const `pub const SCHEMA: &[SectionSpec] = &[VERSION_CHECK_SECTION];` (L141)
-### fn `pub fn schema() -> &'static [SectionSpec]` (L145-147)
+- const `pub const SCHEMA: &[SectionSpec] = &[VERSION_CHECK_SECTION];` (L148)
+### fn `pub fn schema() -> &'static [SectionSpec]` (L152-154)
 - @brief Access the canonical configuration schema.
 - @return Ordered slice of section descriptors.
 
-### fn `pub fn section(token: &str) -> Option<&'static SectionSpec>` (L158-160)
+### fn `pub fn section(token: &str) -> Option<&'static SectionSpec>` (L165-167)
 - @brief Look up one schema section descriptor by canonical token.
 - @details Public schema access point (DES-058): cross-module consumers
 (renderers, documentation builders) resolve sections through
@@ -169,29 +169,29 @@ O(number of sections).
 - @return Matching descriptor, or `None` when absent.
 - @satisfies DES-010 DES-058
 
-### struct `pub struct ConfigError` `#[derive(Debug, Clone, PartialEq, Eq)]` (L167-170)
+### struct `pub struct ConfigError` `#[derive(Debug, Clone, PartialEq, Eq)]` (L174-177)
 - @brief Diagnostic message printed on stderr.
 
-### impl `impl ConfigError` `priv` (L172-181)
+### impl `impl ConfigError` `priv` (L179-188)
 - @brief Build one configuration error from a diagnostic message.
 - @param message Diagnostic message (English, single line).
 - @return Error value carrying `message`.
-- fn `pub fn new(message: impl Into<String>) -> Self` (L176-180)
+- fn `pub fn new(message: impl Into<String>) -> Self` (L183-187)
   - @brief Build one configuration error from a diagnostic message.
   - @param message Diagnostic message (English, single line).
   - @return Error value carrying `message`.
 
-### impl `impl fmt::Display for ConfigError` `priv` (L183-190)
+### impl `impl fmt::Display for ConfigError` `priv` (L190-197)
 - @brief Render the diagnostic message.
 - @param f Output formatter.
 - @return `fmt::Result` of the formatter.
-- fn `fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result` `priv` (L187-189)
+- fn `fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result` `priv` (L194-196)
   - @brief Render the diagnostic message.
   - @param f Output formatter.
   - @return `fmt::Result` of the formatter.
 
-- impl `impl std::error::Error for ConfigError {}` `priv` (L192)
-### fn `pub fn config_path(home: &Path) -> PathBuf` (L201-206)
+- impl `impl std::error::Error for ConfigError {}` `priv` (L199)
+### fn `pub fn config_path(home: &Path) -> PathBuf` (L208-213)
 - @brief Resolve the absolute global configuration file path.
 - @details Joins the home directory (derived from `$HOME` by the caller,
 CTN-008) with `CONFIG_DIR_SEGMENTS` and `CONFIG_FILE_NAME`.
@@ -200,14 +200,23 @@ No project-local configuration layer exists. Complexity: O(1).
 - @return Absolute path of the global configuration JSON file.
 - @satisfies CTN-008 DES-011
 
-### fn `pub fn default_config() -> Value` (L213-236)
-- @brief Build the schema-default configuration payload.
-- @details Section token to parameter token to default value, in
-canonical schema order (insertion order of the ordered map).
-Complexity: O(number of parameters).
-- @return JSON object holding every schema default.
+### fn `pub fn default_config() -> Value` (L223-246)
 
-### fn `pub fn json_document(value: &Value) -> String` (L247-251)
+### fn `pub fn prune_default_values(payload: &Value) -> Value` (L260-287)
+- @brief Prune schema-default values from a configuration payload.
+- @details Schema-driven normalization (DES-101): every schema parameter
+stored with a value equal to its schema default is removed,
+and every section left without members is removed from the
+root, so the payload holds only non-default overrides
+(REQ-049, REQ-050, REQ-051). Absent members, non-object
+branches, and non-schema keys are left untouched for
+`validate_config` to accept or reject. Complexity:
+O(number of schema parameters).
+- @param payload Configuration payload to prune (never mutated).
+- @return Pruned copy holding only values differing from the schema defaults.
+- @satisfies REQ-049 REQ-050 REQ-051 DES-101
+
+### fn `pub fn json_document(value: &Value) -> String` (L298-302)
 - @brief Serialize one JSON value as one compact JSON document.
 - @details Mirrors the default separators of the reference implementation
 (`, ` between members and `: ` after keys), so `--get` output
@@ -218,55 +227,57 @@ emitted literally. Complexity: O(value size).
 - @return Compact JSON document text.
 - @satisfies REQ-016 REQ-021
 
-### fn `fn write_json(value: &Value, text: &mut String)` `priv` (L258-288)
+### fn `fn write_json(value: &Value, text: &mut String)` `priv` (L309-339)
 - @brief Recursive worker of `json_document`.
 - @details Appends the serialized form of `value` to `text`. Complexity:
 O(value size).
 - @param value JSON value to serialize.
 - @param text Output accumulator, mutated in place.
 
-### fn `pub fn json_type_name(value: &Value) -> &'static str` (L293-302)
+### fn `pub fn json_type_name(value: &Value) -> &'static str` (L344-353)
 - @brief Name the JSON type of one value for diagnostics.
 - @param value JSON value to name.
 - @return One of `object`, `array`, `string`, `number`, `boolean`, `null`.
 
-### fn `fn quoted(token: &str) -> String` `priv` (L307-309)
+### fn `fn quoted(token: &str) -> String` `priv` (L358-360)
 - @brief Wrap one token in single quotes for diagnostics.
 - @param token Token to quote.
 - @return `'<token>'`.
 
-### fn `fn bracketed(tokens: &[&str]) -> String` `priv` (L314-317)
+### fn `fn bracketed(tokens: &[&str]) -> String` `priv` (L365-368)
 - @brief Render a sorted token list in bracketed form for diagnostics.
 - @param tokens Tokens to quote and join.
 - @return `['a', 'b']`-shaped list text.
 
-### fn `fn sorted(tokens: &mut Vec<&str>)` `priv` (L321-324)
+### fn `fn sorted(tokens: &mut Vec<&str>)` `priv` (L372-375)
 - @brief Sort and deduplicate a mutable token vector in place.
 - @param tokens Token vector to order (byte order, as Python `sorted` for ASCII).
 
-### fn `fn mismatch_message(` `priv` (L333-348)
-- @brief Build a key-set mismatch diagnostic.
+### fn `fn unknown_keys_message(prefix: &str, label: &str, unknown: &[&str]) -> String` `priv` (L384-386)
+- @brief Build an unknown-key diagnostic.
+- @details Absent schema members are valid sparse storage (REQ-053), so
+only unknown keys produce mismatch diagnostics.
 - @param prefix Message prefix naming the mismatched level.
-- @param unknown_label Label of the unexpected-key clause.
-- @param unknown Unexpected keys.
-- @param missing_label Label of the absent-key clause.
-- @param missing Absent keys.
-- @return Diagnostic listing only the non-empty clauses.
+- @param label Label of the unknown-key clause.
+- @param unknown Unknown keys.
+- @return Diagnostic naming the unknown keys.
 
-### fn `pub fn validate_config(payload: &Value) -> Result<(), ConfigError>` (L361-434)
-- @brief Validate a complete configuration against the schema.
-- @details Strict validation: JSON object root, exact section key set,
-exact parameter key set per section, and Selection values
-restricted to the parameter enum. Fails without any mutation;
-callers reject the operation on error (REQ-023). Complexity:
-O(total number of schema parameters).
+### fn `pub fn validate_config(payload: &Value) -> Result<(), ConfigError>` (L401-461)
+- @brief Validate a configuration payload against the schema (sparse form).
+- @details JSON object root; unknown section and parameter keys are
+rejected; schema sections and parameters absent from the
+payload are valid and resolve to their schema defaults
+(REQ-053); present Selection values are restricted to the
+parameter enum. Fails without any mutation; callers reject the
+operation on error (REQ-023). Complexity: O(payload size +
+number of schema parameters).
 - @param payload Parsed JSON configuration payload.
-- @return `Ok(())` when the payload conforms to the schema.
-- @exception ConfigError On root-type, section-key, parameter-key, or
+- @return `Ok(())` when the payload conforms to the sparse schema contract.
+- @exception ConfigError On root-type, unknown-key, branch-type, or
 enum-membership mismatch; the message names the offending path.
-- @satisfies DES-010 REQ-017 REQ-018 REQ-022 REQ-042
+- @satisfies DES-010 REQ-017 REQ-018 REQ-022 REQ-042 REQ-049 REQ-053
 
-### fn `fn open_temporary(path: &Path) -> io::Result<File>` `priv` (L443-449)
+### fn `fn open_temporary(path: &Path) -> io::Result<File>` `priv` (L470-476)
 - @brief Open the same-directory temporary file used by the atomic write.
 - @details `create_new` guarantees exclusivity (never truncates an
 existing file); on Unix the file is created with mode `0600`
@@ -275,7 +286,7 @@ like `mkstemp`. Complexity: O(1).
 - @return Opened write-only file handle.
 - @exception io::Error When the file exists or cannot be created.
 
-### fn `fn read_prior_mode(path: &Path) -> Option<u32>` `priv` (L457-469)
+### fn `fn read_prior_mode(path: &Path) -> Option<u32>` `priv` (L484-496)
 - @brief Read the permission bits of an existing target file.
 - @details On Unix returns the `0o777` mask of the current file mode, or
 `None` when the target does not exist; other platforms always
@@ -283,7 +294,7 @@ return `None` (no mode preservation).
 - @param path Target file path.
 - @return Permission bits, or `None`.
 
-### fn `fn apply_prior_mode(temporary_path: &Path, mode: Option<u32>) -> io::Result<()>` `priv` (L477-485)
+### fn `fn apply_prior_mode(temporary_path: &Path, mode: Option<u32>) -> io::Result<()>` `priv` (L504-512)
 - @brief Apply prior permission bits to the temporary file.
 - @details No-op without prior bits or on non-Unix platforms. Complexity: O(1).
 - @param temporary_path Temporary file path.
@@ -291,7 +302,7 @@ return `None` (no mode preservation).
 - @return `Ok(())` after applying the mode.
 - @exception io::Error When the mode cannot be applied.
 
-### fn `fn commit_temporary(` `priv` (L498-511)
+### fn `fn commit_temporary(` `priv` (L525-538)
 - @brief Write, fsync, and atomically move the temporary file onto the target.
 - @details Sequence of the atomic replace (DES-014): write all bytes,
 flush, fsync, close, apply the prior permission bits, then
@@ -304,9 +315,9 @@ flush, fsync, close, apply the prior permission bits, then
 - @return `Ok(())` after the rename.
 - @exception io::Error When the write, fsync, mode application, or rename fails.
 
-- const `static TEMPORARY_COUNTER: AtomicU64 = AtomicU64::new(0);` `priv` (L514)
+- const `static TEMPORARY_COUNTER: AtomicU64 = AtomicU64::new(0);` `priv` (L541)
 - @brief Monotonic counter keeping temporary file names unique per process.
-### fn `pub fn atomic_write_json(path: &Path, payload: &Value) -> Result<(), ConfigError>` (L534-569)
+### fn `pub fn atomic_write_json(path: &Path, payload: &Value) -> Result<(), ConfigError>` (L561-596)
 - @brief Persist a validated payload atomically (DES-014).
 - @details Serializes the payload with two-space indentation and a
 trailing newline, creates missing parent directories, writes a
@@ -326,9 +337,21 @@ original file stays untouched.
 - @post On success the file holds exactly the serialized payload with
 two-space indentation and a trailing newline.
 
-### fn `pub fn ensure_bootstrapped(path: &Path) -> Result<(), ConfigError>` (L579-594)
+### fn `pub fn ensure_bootstrapped(path: &Path) -> Result<(), ConfigError>` (L610-625)
+- @brief Create missing directories and bootstrap an absent file.
+- @details Applicable configuration commands call this before executing.
+The absent file initializes as an empty JSON object (REQ-052):
+storage holds only non-default values (REQ-049) and an
+all-default configuration persists as `{}` (REQ-051). Never
+overwrites an existing file, valid or not; strict loaders
+surface invalid files as errors. Complexity: O(1).
+- @param path Global configuration file path.
+- @return `Ok(())` when the file exists or was written as `{}`.
+- @exception ConfigError When directories cannot be created or the
+bootstrap file cannot be written.
+- @satisfies REQ-049 REQ-051 REQ-052
 
-### fn `fn read_payload(path: &Path) -> Result<Value, ConfigError>` `priv` (L603-614)
+### fn `fn read_payload(path: &Path) -> Result<Value, ConfigError>` `priv` (L634-645)
 - @brief Read and parse the persisted configuration JSON document.
 - @details Requires an existing file, reads it as UTF-8 text, and parses
 the JSON document; every failure raises without returning a
@@ -337,9 +360,21 @@ partial result (REQ-023). Complexity: O(file length).
 - @return Parsed JSON payload.
 - @exception ConfigError When the file is absent, unreadable, or malformed JSON.
 
-### fn `pub fn load_strict(path: &Path) -> Result<Value, ConfigError>` (L624-628)
+### fn `pub fn load_strict(path: &Path) -> Result<Value, ConfigError>` (L659-663)
+- @brief Load and strictly validate the global configuration.
+- @details Reads the file at `path`, parses JSON, and applies the sparse
+`validate_config`: absent schema members are valid defaults
+(REQ-053) and unknown members are rejected; every other
+failure raises instead of partially succeeding (REQ-022,
+REQ-023). Complexity: O(file length).
+- @param path Global configuration file path.
+- @return Validated sparse configuration payload (stored overrides only,
+REQ-049).
+- @exception ConfigError When the file is absent, unreadable, malformed
+JSON, or schema-invalid.
+- @satisfies REQ-049 REQ-053
 
-### fn `pub fn load_display(path: &Path) -> Result<Value, ConfigError>` (L647-669)
+### fn `pub fn load_display(path: &Path) -> Result<Value, ConfigError>` (L682-704)
 - @brief Load the schema-shaped display view of the configuration.
 - @details Read-only loader of the schema-driven `--print` and `--info`
 renderers (DES-010, DES-012): requires a JSON-object root,
@@ -358,7 +393,20 @@ current value (schema default when absent from the file).
 JSON, or its root is not a JSON object.
 - @satisfies DES-010 TST-008 REQ-019 REQ-023
 
-### fn `pub fn version_check_disabled(path: &Path) -> bool` (L683-690)
+### fn `fn effective_config(payload: &Value) -> Value` `priv` (L717-742)
+- @brief Materialize the effective configuration from a sparse payload.
+- @details Starts from the schema defaults (`default_config`) and overlays
+every schema member present in the sparse payload (REQ-049),
+so direct schema indexing sees one value per member: the stored
+override, or the schema default when the file omits it
+(REQ-016, REQ-053). The caller validates the payload first, so
+unknown keys cannot occur. Complexity: O(number of schema
+parameters).
+- @param payload Validated sparse configuration payload.
+- @return Full-schema payload holding the effective values.
+- @satisfies REQ-016 REQ-049 REQ-053
+
+### fn `pub fn version_check_disabled(path: &Path) -> bool` (L756-763)
 - @brief Report whether the automatic version check is disabled.
 - @details Tolerant runtime reader (REQ-044): loads the schema-shaped
 display view and compares the `disable-version-check` value
@@ -372,25 +420,25 @@ the suppression (REQ-042, TST-008). Complexity: O(file length).
 the enabling enum token; `false` otherwise.
 - @satisfies REQ-042 REQ-043 REQ-044
 
-### enum `pub enum ConfigPath` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L696-706)
+### enum `pub enum ConfigPath` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L769-779)
 - @brief Whole-section path `Section`.
 - @brief Parameter path `Section:Parameter`.
 
-### impl `impl ConfigPath` `priv` (L708-728)
+### impl `impl ConfigPath` `priv` (L781-801)
 - @brief Access the owning section descriptor.
 - @return Section descriptor of the resolved path.
-- const `pub const fn section(&self) -> &'static SectionSpec` (L711)
+- const `pub const fn section(&self) -> &'static SectionSpec` (L784)
   - @brief Access the owning section descriptor.
   - @return Section descriptor of the resolved path.
-- fn `pub fn canonical_path(&self) -> String` (L720-727)
+- fn `pub fn canonical_path(&self) -> String` (L793-800)
   - @brief Render the canonical path text.
   - @return `Section` or `Section:Parameter`.
 
-### fn `fn valid_sections() -> String` `priv` (L732-739)
+### fn `fn valid_sections() -> String` `priv` (L805-812)
 - @brief Render the comma-separated list of valid section tokens.
 - @return Valid sections, or the empty-schema explanation.
 
-### fn `pub fn resolve_path(path: &str) -> Result<ConfigPath, ConfigError>` (L753-793)
+### fn `pub fn resolve_path(path: &str) -> Result<ConfigPath, ConfigError>` (L826-866)
 - @brief Resolve a canonical configuration path against the schema.
 - @details Case-sensitive colon-separated tokens (REQ-022). This schema
 defines exactly two depths: `Section` and `Section:Parameter`;
@@ -404,7 +452,7 @@ parameter tokens, and excessive depth; messages list valid
 alternatives.
 - @satisfies REQ-022 REQ-023
 
-### fn `pub fn get_value<'a>(payload: &'a Value, path: &ConfigPath) -> &'a Value` (L803-809)
+### fn `pub fn get_value<'a>(payload: &'a Value, path: &ConfigPath) -> &'a Value` (L876-882)
 - @brief Extract the JSON value stored at a resolved path.
 - @details Depth 1 yields the section object; depth 2 yields the
 parameter value; the caller serializes it with `json_document`.
@@ -414,7 +462,7 @@ Complexity: O(1).
 - @return Reference to the stored value.
 - @pre `payload` holds the section and parameter keys of `path`.
 
-### fn `pub fn parse_value(spec: &ParamSpec, raw: &str) -> Result<String, ConfigError>` (L821-831)
+### fn `pub fn parse_value(spec: &ParamSpec, raw: &str) -> Result<String, ConfigError>` (L894-904)
 - @brief Parse a raw CLI operand into the schema type of one parameter.
 - @details Selection parameters accept exactly one enum token; JSON
 quoting is not stripped, so quoted input is rejected (REQ-017
@@ -426,7 +474,7 @@ typed parsing before write). Complexity: O(operand length).
 enumerates the valid values.
 - @satisfies REQ-017 REQ-022
 
-### fn `fn root_mut(payload: &mut Value) -> Result<&mut Map<String, Value>, ConfigError>` `priv` (L839-846)
+### fn `fn root_mut(payload: &mut Value) -> Result<&mut Map<String, Value>, ConfigError>` `priv` (L912-919)
 - @brief Borrow the mutable root object of a payload.
 - @details Panic-free replacement for `Value` index mutation: a non-object
 root yields a `ConfigError` instead of a panic.
@@ -434,45 +482,44 @@ root yields a `ConfigError` instead of a panic.
 - @return Mutable reference to the root object.
 - @exception ConfigError When the root is not a JSON object.
 
-### fn `fn branch_mut<'a>(` `priv` (L855-863)
-- @brief Borrow a mutable section branch, rejecting non-object branches.
-- @details Panic-free replacement for `Value` index mutation: a missing
-or non-object branch yields a `ConfigError` instead of a panic.
-- @param root Payload owning the branch.
-- @param token Section token of the branch.
-- @return Mutable reference to the branch object.
-- @exception ConfigError When the branch is absent or not an object.
-
-### fn `pub fn set_value(payload: &Value, path: &str, raw: &str) -> Result<Value, ConfigError>` (L878-899)
-- @brief Apply a validated `--set` mutation and return the result.
+### fn `pub fn set_value(payload: &Value, path: &str, raw: &str) -> Result<Value, ConfigError>` (L938-968)
+- @brief Apply a validated `--set` mutation and return the sparse result.
 - @details Depth 1 replaces the whole section with a parsed
 schema-compatible JSON object; depth 2 parses the operand into
-the parameter schema type (REQ-017). The resulting
-configuration is validated in full before returning; the input
-payload is never mutated. Complexity: O(payload size).
-- @param payload Current validated configuration.
+the parameter schema type (REQ-017) and creates the section
+branch when the sparse file omits it. The mutation is then
+normalized by `prune_default_values` (DES-101) so
+default-valued members are not persisted (REQ-049, REQ-050,
+REQ-051), and the pruned configuration is validated before
+returning; the input payload is never mutated. Complexity:
+O(payload size).
+- @param payload Current validated sparse configuration.
 - @param path Raw canonical target path.
 - @param raw Raw value operand from the CLI.
-- @return New validated configuration.
+- @return New validated configuration pruned of default-valued members.
 - @exception ConfigError On path, JSON, type, enum, or whole-config
 validation failure; no mutation occurs.
-- @satisfies REQ-017 REQ-023
+- @satisfies REQ-017 REQ-023 REQ-049 REQ-050 REQ-051 DES-101
 
-### fn `pub fn unset_value(payload: &Value, path: &str) -> Result<Value, ConfigError>` (L911-927)
+### fn `pub fn unset_value(payload: &Value, path: &str) -> Result<Value, ConfigError>` (L984-1003)
 - @brief Apply an `--unset` restore-to-default mutation.
-- @details Depth 1 restores all section parameter defaults; depth 2
-restores one parameter default (REQ-018). The resulting
-configuration is validated before returning; the input payload
-is never mutated. Complexity: O(payload size).
-- @param payload Current validated configuration.
+- @details Depth 1 removes the whole section from the payload; depth 2
+removes the parameter member from its section (REQ-018):
+absent members resolve to their schema defaults, so removal is
+the sparse storage form of the default restore (REQ-049,
+REQ-051). A missing section or parameter is a no-op. The
+mutation is normalized by `prune_default_values` (DES-101) and
+validated before returning; the input payload is never mutated.
+Complexity: O(payload size).
+- @param payload Current validated sparse configuration.
 - @param path Raw canonical target path.
-- @return New validated configuration.
+- @return New validated configuration pruned of default-valued members.
 - @exception ConfigError On path resolution or validation failure.
-- @satisfies REQ-018 REQ-023
+- @satisfies REQ-018 REQ-023 REQ-049 REQ-051 DES-101
 
-### fn `pub fn operand_values(` (L941-964)
+### fn `pub fn operand_values(` (L1017-1040)
 
-### fn `pub fn usage_examples(flag: &str) -> String` (L974-1019)
+### fn `pub fn usage_examples(flag: &str) -> String` (L1050-1095)
 - @brief Build schema-valid usage examples for one configuration flag.
 - @details Examples derive from the first schema section so they always
 carry complete canonical paths and real schema-valid values
@@ -482,7 +529,7 @@ Complexity: O(1).
 - @param flag Exact flag token (for example `--set`).
 - @return ` or `-joined example command operands.
 
-### fn `pub fn fail(error: &ConfigError, err: &mut dyn Write) -> io::Result<i32>` (L1029-1032)
+### fn `pub fn fail(error: &ConfigError, err: &mut dyn Write) -> io::Result<i32>` (L1105-1108)
 - @brief Report a configuration failure and yield the exit status.
 - @details Diagnostics go to the error writer with an `Error:` prefix; the
 success writer stays untouched so no partial output exists
@@ -492,29 +539,34 @@ success writer stays untouched so no partial output exists
 - @return `Ok(1)` after the write (exit status 1, REQ-023).
 - @exception io::Error When the writer fails.
 
-### fn `fn single(operands: Vec<String>) -> String` `priv` (L1037-1039)
+### fn `fn single(operands: Vec<String>) -> String` `priv` (L1113-1115)
 - @brief Pop the single operand of a validated one-operand list.
 - @param operands Operand list validated to hold exactly one token.
 - @return The operand.
 
-### fn `pub fn handle_get(` (L1053-1073)
+### fn `pub fn handle_get(` (L1133-1153)
 - @brief Execute `--get Path` (REQ-016).
-- @details Bootstraps storage, loads strictly, resolves the canonical
-path, and prints the resolved value as one valid JSON document
-on the success writer without decoration (JSON-quoted strings,
-objects for sections). Complexity: O(file length).
+- @details Bootstraps storage, loads and strictly validates the sparse
+file (REQ-053), materializes the effective configuration
+(schema defaults overlaid with the stored overrides, REQ-049),
+resolves the canonical path, and prints the resolved value —
+the stored override, or the schema default when the file omits
+it — as one valid JSON document on the success writer without
+decoration (JSON-quoted strings, objects for sections).
+Complexity: O(file length).
 - @param args CLI argument tokens excluding the program name.
 - @param config_file Global configuration file path.
 - @param out Writer receiving the JSON document on success.
 - @param err Writer receiving the diagnostic on failure.
 - @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 - @exception io::Error When a writer fails.
-- @satisfies REQ-016 REQ-022 REQ-023
+- @satisfies REQ-016 REQ-022 REQ-023 REQ-049 REQ-053
 
-### fn `pub fn handle_set(` (L1087-1109)
+### fn `pub fn handle_set(` (L1168-1190)
 - @brief Execute `--set Path Value` (REQ-017, DES-014).
-- @details Parses `Value` into the schema type, validates the entire
-resulting configuration, and persists atomically; success is
+- @details Parses `Value` into the schema type, normalizes the resulting
+configuration by pruning default-valued members (DES-101,
+REQ-049), validates it, and persists atomically; success is
 silent and any rejection leaves the stored file untouched.
 Complexity: O(file length).
 - @param args CLI argument tokens excluding the program name.
@@ -523,21 +575,23 @@ Complexity: O(file length).
 - @param err Writer receiving the diagnostic on failure.
 - @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 - @exception io::Error When a writer fails.
-- @satisfies REQ-017 REQ-022 REQ-023 DES-014
+- @satisfies REQ-017 REQ-022 REQ-023 REQ-049 REQ-050 REQ-051 DES-014 DES-101
 
-### fn `pub fn handle_unset(` (L1121-1139)
+### fn `pub fn handle_unset(` (L1204-1222)
 - @brief Execute `--unset Path` (REQ-018, DES-014).
-- @details Restores the targeted parameter or section to schema defaults
-and persists atomically; success is silent. Complexity: O(file length).
+- @details Restores the targeted parameter or section to its schema
+default by removing the stored members (sparse storage,
+REQ-049, REQ-051) and persists atomically; success is silent.
+Complexity: O(file length).
 - @param args CLI argument tokens excluding the program name.
 - @param config_file Global configuration file path.
 - @param out Writer reserved for success output (none is produced).
 - @param err Writer receiving the diagnostic on failure.
 - @return `Ok(0)` on success; `Ok(1)` with a diagnostic on failure.
 - @exception io::Error When a writer fails.
-- @satisfies REQ-018 REQ-022 REQ-023 DES-014
+- @satisfies REQ-018 REQ-022 REQ-023 REQ-049 REQ-051 DES-014 DES-101
 
-### fn `pub fn handle_print_raw(` (L1153-1173)
+### fn `pub fn handle_print_raw(` (L1236-1256)
 - @brief Execute `--print-raw` (REQ-021).
 - @details Emits the exact bytes of the global configuration JSON file
 without parsing, reformatting, headings, or trailing text; no
@@ -554,73 +608,74 @@ Complexity: O(file length).
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`CONFIG_DIR_SEGMENTS`|const|pub|32||
-|`CONFIG_FILE_NAME`|const|pub|35||
-|`VERSION_CHECK_SECTION_TOKEN`|const|pub|38||
-|`DISABLE_VERSION_CHECK_PARAM_TOKEN`|const|pub|41||
-|`DISABLE_VERSION_CHECK_ENUM`|const|pub|44||
-|`DISABLE_VERSION_CHECK_ENABLED_VALUE`|const|pub|47||
-|`DISABLE_VERSION_CHECK_DEFAULT_VALUE`|const|pub|50||
-|`ParamSpec`|struct|pub|57-68|pub struct ParamSpec|
-|`ParamSpec`|impl|priv|70-90|impl ParamSpec|
-|`ParamSpec.constraints`|fn|pub|74-76|pub fn constraints(&self) -> String|
-|`ParamSpec.allowed_values`|fn|pub|80-82|pub fn allowed_values(&self) -> String|
-|`ParamSpec.allows`|fn|pub|87-89|pub fn allows(&self, value: &str) -> bool|
-|`SectionSpec`|struct|pub|97-104|pub struct SectionSpec|
-|`SectionSpec`|impl|priv|106-116|impl SectionSpec|
-|`SectionSpec.param`|fn|pub|111-115|pub fn param(&self, token: &str) -> Option<&'static Param...|
-|`DISABLE_VERSION_CHECK_PARAM`|const|pub|119||
-|`VERSION_CHECK_SECTION`|const|pub|128||
-|`SCHEMA`|const|pub|141||
-|`schema`|fn|pub|145-147|pub fn schema() -> &'static [SectionSpec]|
-|`section`|fn|pub|158-160|pub fn section(token: &str) -> Option<&'static SectionSpec>|
-|`ConfigError`|struct|pub|167-170|pub struct ConfigError|
-|`ConfigError`|impl|priv|172-181|impl ConfigError|
-|`ConfigError.new`|fn|pub|176-180|pub fn new(message: impl Into<String>) -> Self|
-|`fmt`|impl|priv|183-190|impl fmt::Display for ConfigError|
-|`fmt.fmt`|fn|priv|187-189|fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result|
-|`std`|impl|priv|192|impl std::error::Error for ConfigError {}|
-|`config_path`|fn|pub|201-206|pub fn config_path(home: &Path) -> PathBuf|
-|`default_config`|fn|pub|213-236|pub fn default_config() -> Value|
-|`json_document`|fn|pub|247-251|pub fn json_document(value: &Value) -> String|
-|`write_json`|fn|priv|258-288|fn write_json(value: &Value, text: &mut String)|
-|`json_type_name`|fn|pub|293-302|pub fn json_type_name(value: &Value) -> &'static str|
-|`quoted`|fn|priv|307-309|fn quoted(token: &str) -> String|
-|`bracketed`|fn|priv|314-317|fn bracketed(tokens: &[&str]) -> String|
-|`sorted`|fn|priv|321-324|fn sorted(tokens: &mut Vec<&str>)|
-|`mismatch_message`|fn|priv|333-348|fn mismatch_message(|
-|`validate_config`|fn|pub|361-434|pub fn validate_config(payload: &Value) -> Result<(), Con...|
-|`open_temporary`|fn|priv|443-449|fn open_temporary(path: &Path) -> io::Result<File>|
-|`read_prior_mode`|fn|priv|457-469|fn read_prior_mode(path: &Path) -> Option<u32>|
-|`apply_prior_mode`|fn|priv|477-485|fn apply_prior_mode(temporary_path: &Path, mode: Option<u...|
-|`commit_temporary`|fn|priv|498-511|fn commit_temporary(|
-|`TEMPORARY_COUNTER`|const|priv|514||
-|`atomic_write_json`|fn|pub|534-569|pub fn atomic_write_json(path: &Path, payload: &Value) ->...|
-|`ensure_bootstrapped`|fn|pub|579-594|pub fn ensure_bootstrapped(path: &Path) -> Result<(), Con...|
-|`read_payload`|fn|priv|603-614|fn read_payload(path: &Path) -> Result<Value, ConfigError>|
-|`load_strict`|fn|pub|624-628|pub fn load_strict(path: &Path) -> Result<Value, ConfigEr...|
-|`load_display`|fn|pub|647-669|pub fn load_display(path: &Path) -> Result<Value, ConfigE...|
-|`version_check_disabled`|fn|pub|683-690|pub fn version_check_disabled(path: &Path) -> bool|
-|`ConfigPath`|enum|pub|696-706|pub enum ConfigPath|
-|`ConfigPath`|impl|priv|708-728|impl ConfigPath|
-|`ConfigPath.fn`|const|pub|711||
-|`ConfigPath.canonical_path`|fn|pub|720-727|pub fn canonical_path(&self) -> String|
-|`valid_sections`|fn|priv|732-739|fn valid_sections() -> String|
-|`resolve_path`|fn|pub|753-793|pub fn resolve_path(path: &str) -> Result<ConfigPath, Con...|
-|`get_value`|fn|pub|803-809|pub fn get_value<'a>(payload: &'a Value, path: &ConfigPat...|
-|`parse_value`|fn|pub|821-831|pub fn parse_value(spec: &ParamSpec, raw: &str) -> Result...|
-|`root_mut`|fn|priv|839-846|fn root_mut(payload: &mut Value) -> Result<&mut Map<Strin...|
-|`branch_mut`|fn|priv|855-863|fn branch_mut<'a>(|
-|`set_value`|fn|pub|878-899|pub fn set_value(payload: &Value, path: &str, raw: &str) ...|
-|`unset_value`|fn|pub|911-927|pub fn unset_value(payload: &Value, path: &str) -> Result...|
-|`operand_values`|fn|pub|941-964|pub fn operand_values(|
-|`usage_examples`|fn|pub|974-1019|pub fn usage_examples(flag: &str) -> String|
-|`fail`|fn|pub|1029-1032|pub fn fail(error: &ConfigError, err: &mut dyn Write) -> ...|
-|`single`|fn|priv|1037-1039|fn single(operands: Vec<String>) -> String|
-|`handle_get`|fn|pub|1053-1073|pub fn handle_get(|
-|`handle_set`|fn|pub|1087-1109|pub fn handle_set(|
-|`handle_unset`|fn|pub|1121-1139|pub fn handle_unset(|
-|`handle_print_raw`|fn|pub|1153-1173|pub fn handle_print_raw(|
+|`CONFIG_DIR_SEGMENTS`|const|pub|39||
+|`CONFIG_FILE_NAME`|const|pub|42||
+|`VERSION_CHECK_SECTION_TOKEN`|const|pub|45||
+|`DISABLE_VERSION_CHECK_PARAM_TOKEN`|const|pub|48||
+|`DISABLE_VERSION_CHECK_ENUM`|const|pub|51||
+|`DISABLE_VERSION_CHECK_ENABLED_VALUE`|const|pub|54||
+|`DISABLE_VERSION_CHECK_DEFAULT_VALUE`|const|pub|57||
+|`ParamSpec`|struct|pub|64-75|pub struct ParamSpec|
+|`ParamSpec`|impl|priv|77-97|impl ParamSpec|
+|`ParamSpec.constraints`|fn|pub|81-83|pub fn constraints(&self) -> String|
+|`ParamSpec.allowed_values`|fn|pub|87-89|pub fn allowed_values(&self) -> String|
+|`ParamSpec.allows`|fn|pub|94-96|pub fn allows(&self, value: &str) -> bool|
+|`SectionSpec`|struct|pub|104-111|pub struct SectionSpec|
+|`SectionSpec`|impl|priv|113-123|impl SectionSpec|
+|`SectionSpec.param`|fn|pub|118-122|pub fn param(&self, token: &str) -> Option<&'static Param...|
+|`DISABLE_VERSION_CHECK_PARAM`|const|pub|126||
+|`VERSION_CHECK_SECTION`|const|pub|135||
+|`SCHEMA`|const|pub|148||
+|`schema`|fn|pub|152-154|pub fn schema() -> &'static [SectionSpec]|
+|`section`|fn|pub|165-167|pub fn section(token: &str) -> Option<&'static SectionSpec>|
+|`ConfigError`|struct|pub|174-177|pub struct ConfigError|
+|`ConfigError`|impl|priv|179-188|impl ConfigError|
+|`ConfigError.new`|fn|pub|183-187|pub fn new(message: impl Into<String>) -> Self|
+|`fmt`|impl|priv|190-197|impl fmt::Display for ConfigError|
+|`fmt.fmt`|fn|priv|194-196|fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result|
+|`std`|impl|priv|199|impl std::error::Error for ConfigError {}|
+|`config_path`|fn|pub|208-213|pub fn config_path(home: &Path) -> PathBuf|
+|`default_config`|fn|pub|223-246|pub fn default_config() -> Value|
+|`prune_default_values`|fn|pub|260-287|pub fn prune_default_values(payload: &Value) -> Value|
+|`json_document`|fn|pub|298-302|pub fn json_document(value: &Value) -> String|
+|`write_json`|fn|priv|309-339|fn write_json(value: &Value, text: &mut String)|
+|`json_type_name`|fn|pub|344-353|pub fn json_type_name(value: &Value) -> &'static str|
+|`quoted`|fn|priv|358-360|fn quoted(token: &str) -> String|
+|`bracketed`|fn|priv|365-368|fn bracketed(tokens: &[&str]) -> String|
+|`sorted`|fn|priv|372-375|fn sorted(tokens: &mut Vec<&str>)|
+|`unknown_keys_message`|fn|priv|384-386|fn unknown_keys_message(prefix: &str, label: &str, unknow...|
+|`validate_config`|fn|pub|401-461|pub fn validate_config(payload: &Value) -> Result<(), Con...|
+|`open_temporary`|fn|priv|470-476|fn open_temporary(path: &Path) -> io::Result<File>|
+|`read_prior_mode`|fn|priv|484-496|fn read_prior_mode(path: &Path) -> Option<u32>|
+|`apply_prior_mode`|fn|priv|504-512|fn apply_prior_mode(temporary_path: &Path, mode: Option<u...|
+|`commit_temporary`|fn|priv|525-538|fn commit_temporary(|
+|`TEMPORARY_COUNTER`|const|priv|541||
+|`atomic_write_json`|fn|pub|561-596|pub fn atomic_write_json(path: &Path, payload: &Value) ->...|
+|`ensure_bootstrapped`|fn|pub|610-625|pub fn ensure_bootstrapped(path: &Path) -> Result<(), Con...|
+|`read_payload`|fn|priv|634-645|fn read_payload(path: &Path) -> Result<Value, ConfigError>|
+|`load_strict`|fn|pub|659-663|pub fn load_strict(path: &Path) -> Result<Value, ConfigEr...|
+|`load_display`|fn|pub|682-704|pub fn load_display(path: &Path) -> Result<Value, ConfigE...|
+|`effective_config`|fn|priv|717-742|fn effective_config(payload: &Value) -> Value|
+|`version_check_disabled`|fn|pub|756-763|pub fn version_check_disabled(path: &Path) -> bool|
+|`ConfigPath`|enum|pub|769-779|pub enum ConfigPath|
+|`ConfigPath`|impl|priv|781-801|impl ConfigPath|
+|`ConfigPath.fn`|const|pub|784||
+|`ConfigPath.canonical_path`|fn|pub|793-800|pub fn canonical_path(&self) -> String|
+|`valid_sections`|fn|priv|805-812|fn valid_sections() -> String|
+|`resolve_path`|fn|pub|826-866|pub fn resolve_path(path: &str) -> Result<ConfigPath, Con...|
+|`get_value`|fn|pub|876-882|pub fn get_value<'a>(payload: &'a Value, path: &ConfigPat...|
+|`parse_value`|fn|pub|894-904|pub fn parse_value(spec: &ParamSpec, raw: &str) -> Result...|
+|`root_mut`|fn|priv|912-919|fn root_mut(payload: &mut Value) -> Result<&mut Map<Strin...|
+|`set_value`|fn|pub|938-968|pub fn set_value(payload: &Value, path: &str, raw: &str) ...|
+|`unset_value`|fn|pub|984-1003|pub fn unset_value(payload: &Value, path: &str) -> Result...|
+|`operand_values`|fn|pub|1017-1040|pub fn operand_values(|
+|`usage_examples`|fn|pub|1050-1095|pub fn usage_examples(flag: &str) -> String|
+|`fail`|fn|pub|1105-1108|pub fn fail(error: &ConfigError, err: &mut dyn Write) -> ...|
+|`single`|fn|priv|1113-1115|fn single(operands: Vec<String>) -> String|
+|`handle_get`|fn|pub|1133-1153|pub fn handle_get(|
+|`handle_set`|fn|pub|1168-1190|pub fn handle_set(|
+|`handle_unset`|fn|pub|1204-1222|pub fn handle_unset(|
+|`handle_print_raw`|fn|pub|1236-1256|pub fn handle_print_raw(|
 
 
 ---
