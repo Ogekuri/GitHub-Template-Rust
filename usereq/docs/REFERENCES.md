@@ -680,7 +680,7 @@ Complexity: O(file length).
 
 ---
 
-# config_render.rs | Rust | 613L | 30 symbols | 6 imports | 217 comments
+# config_render.rs | Rust | 619L | 30 symbols | 6 imports | 223 comments
 > Path: `src/githubtemplaterust/config_render.rs`
 
 ## Imports
@@ -709,20 +709,29 @@ use super::config::{self, ConfigError, ConfigPath, ParamSpec, SectionSpec};
 - @brief Display heading of the virtual whole-tree root in `--info` mode (never a CLI path).
 - const `const ROOT_TOKEN: &str = "Application_Configuration";` `priv` (L46)
 - @brief Token of the virtual display root (never a CLI path).
-- const `pub const TABLE_GLYPHS: [&str; 15] = [` (L53)
-### enum `pub enum NodeKind` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L59-66)
+- const `pub const TABLE_GLYPHS: [&str; 17] = [` (L57)
+- @brief Exhaustive glyph whitelist of every table the program prints (DES-053).
+- @details Base glyphs: `╭` `╮` `╰` `╯` rounded outer corners; `─` `│`
+single-line borders and column separators; `┬` `┴` top and
+bottom column junctions; `├` `┼` `┤` single-line
+row-separator junctions. Separator glyphs: `═` `╤` `╧` `╞`
+`╪` `╡` double-line borders; the header separator uses `╞`
+`═` `╪` `╡`. Cell content stays plain text: no color or font
+mandate applies (DES-102).
+- @satisfies DES-053 DES-102
+### enum `pub enum NodeKind` `#[derive(Debug, Clone, Copy, PartialEq, Eq)]` (L63-70)
 - @brief Virtual display root of the whole tree (never a CLI path).
 - @brief Section (dictionary branch) node.
 
-### struct `pub struct ConfigNode` `#[derive(Debug, Clone, PartialEq, Eq)]` (L74-87)
+### struct `pub struct ConfigNode` `#[derive(Debug, Clone, PartialEq, Eq)]` (L78-91)
 - @brief Canonical schema or CLI token, byte-exact (REQ-022); the virtual root token otherwise.
 - @brief Full canonical path; `None` for the virtual display root.
 
-### impl `impl ConfigNode` `priv` (L89-115)
+### impl `impl ConfigNode` `priv` (L93-119)
 - @brief Build one configuration tree node.
 - @param token Canonical token.
 - @param canonical_path Full canonical path, or `None` for the virtual root.
-- fn `pub fn new(` (L98-114)
+- fn `pub fn new(` (L102-118)
   - @brief Build one configuration tree node.
   - @param token Canonical token.
   - @param canonical_path Full canonical path, or `None` for the virtual root.
@@ -732,7 +741,7 @@ use super::config::{self, ConfigError, ConfigPath, ParamSpec, SectionSpec};
   - @param children Ordered real child nodes.
   - @return Assembled node.
 
-### fn `pub fn display_width(text: &str) -> usize` (L124-126)
+### fn `pub fn display_width(text: &str) -> usize` (L128-130)
 - @brief Measure the terminal display width of a string.
 - @details Combining characters count zero; East Asian wide and
 fullwidth characters count two; all others count one
@@ -741,25 +750,27 @@ O(character count).
 - @param text Text to measure.
 - @return Display width in terminal cells.
 
-### fn `pub fn format_table(headers: &[&str], rows: &[Vec<String>]) -> Vec<String>` (L144-190)
+### fn `pub fn format_table(headers: &[&str], rows: &[Vec<String>]) -> Vec<String>` (L150-196)
 - @brief Render a rectangular box-drawing table (DES-013).
 - @details Column widths derive from the maximum display width of the
 header and all cells plus one space of padding on each side;
 every border and row shares identical column boundaries, so
 `┬`, `┼`, and `┴` align vertically with the `│` separators.
-Glyph contract (DES-053 to DES-056): rounded outer corners
-`╭` `╮` `╰` `╯`; single-line borders built from `─` with `┬`
-`┴` top and bottom junctions and `├` `┼` `┤` row-separator
-junctions; double-line header separator `╞═..╪..═╡` between
-the header row and the content rows. Complexity: O(rows times columns
-times cell width).
+Glyph contract (DES-053 to DES-056, DES-102): every table the
+program prints uses exclusively the DES-053 base glyphs with
+rounded outer corners `╭` `╮` `╰` `╯`; single-line borders
+built from `─` with `┬` `┴` top and bottom junctions and `├`
+`┼` `┤` row-separator junctions; double-line header separator
+`╞═..╪..═╡` between the header row and the content rows; cell
+content is plain text with no mandated color or font
+(DES-102). Complexity: O(rows times columns times cell width).
 - @param headers Column header cells.
 - @param rows Data rows, each holding exactly `headers.len()` cells.
 - @return Physical table lines (borders and rows).
-- @satisfies DES-013 DES-053 DES-054 DES-055 DES-056
+- @satisfies DES-013 DES-053 DES-054 DES-055 DES-056 DES-102
 - @pre Every row holds exactly `headers.len()` cells.
 
-### fn `pub fn render_tree(root: &ConfigNode) -> String` (L206-216)
+### fn `pub fn render_tree(root: &ConfigNode) -> String` (L212-222)
 - @brief Render a node hierarchy with the canonical prefix algorithm.
 - @details Implements the normative traversal (REQ-019): the display root
 prints without a marker and its attached details use a
@@ -775,7 +786,7 @@ output length).
 - @return Complete multi-line rendering without trailing newline.
 - @satisfies DES-012 REQ-019
 
-### fn `fn emit_node(` `priv` (L227-260)
+### fn `fn emit_node(` `priv` (L233-266)
 - @brief Emit one real node, its details, then its child nodes.
 - @details Recursive worker of `render_tree`; `ancestor_has_next` holds
 one entry per actual ancestor recording whether that ancestor
@@ -786,20 +797,20 @@ equals the tree depth. Complexity: O(subtree output length).
 - @param is_last `true` when `node` is the final sibling at its depth.
 - @param lines Output accumulator, mutated in place.
 
-### fn `fn json_string(text: &str) -> String` `priv` (L267-269)
+### fn `fn json_string(text: &str) -> String` `priv` (L273-275)
 - @brief Encode one string as a compact JSON string literal.
 - @details Mirrors the JSON rendering of values in headings and tables
 (`"no"`). Complexity: O(text length).
 - @param text Text to encode.
 - @return JSON string literal including the surrounding double quotes.
 
-### fn `fn selection_rows(param: &ParamSpec, current: &str) -> Vec<Vec<String>>` `priv` (L275-284)
+### fn `fn selection_rows(param: &ParamSpec, current: &str) -> Vec<Vec<String>>` `priv` (L281-290)
 - @brief Build `Sel` and `Value` rows with exactly one active marker.
 - @param param Selection parameter descriptor.
 - @param current Active value token.
 - @return One `[*]` row and `[ ]` rows in enum order.
 
-### fn `pub fn color_meaning(token: &str) -> String` (L295-304)
+### fn `pub fn color_meaning(token: &str) -> String` (L301-310)
 - @brief Build the `Meaning` cell text for one enum token.
 - @details Tokens present in `colors::palette` (REQ-040) render the ANSI
 SGR code and color name; non-palette tokens degrade to a
@@ -810,7 +821,7 @@ Complexity: O(1).
 - @return `ANSI SGR <code> (<color name>)` for palette tokens; `-` otherwise.
 - @satisfies DES-010 REQ-040 REQ-042
 
-### fn `fn current_value<'a>(payload: &'a Value, section_token: &str, param: &ParamSpec) -> &'a str` `priv` (L313-317)
+### fn `fn current_value<'a>(payload: &'a Value, section_token: &str, param: &ParamSpec) -> &'a str` `priv` (L319-323)
 - @brief Read the current value of one parameter from a schema-shaped payload.
 - @details Falls back to the schema default when the member is absent or
 not a string. Complexity: O(1).
@@ -819,20 +830,20 @@ not a string. Complexity: O(1).
 - @param param Target parameter descriptor.
 - @return Current value token.
 
-### fn `fn section_heading(section: &SectionSpec) -> String` `priv` (L323-328)
+### fn `fn section_heading(section: &SectionSpec) -> String` `priv` (L329-334)
 - @brief Build the shared section heading of `--print` and `--info`.
 - @details Shape `<token> - [Path: <canonical path>] <description>` (REQ-019).
 - @param section Section schema descriptor.
 - @return Heading line without tree prefix.
 
-### fn `pub fn build_print_section(section: &SectionSpec, payload: &Value) -> ConfigNode` (L335-351)
+### fn `pub fn build_print_section(section: &SectionSpec, payload: &Value) -> ConfigNode` (L341-357)
 - @brief Build a `--print` node for one section with parameter children.
 - @param section Section schema descriptor.
 - @param payload Schema-shaped current configuration values.
 - @return Section node carrying parameter child nodes.
 - @satisfies REQ-019
 
-### fn `pub fn build_print_parameter(section: &SectionSpec, param: &ParamSpec, value: &str) -> ConfigNode` (L362-380)
+### fn `pub fn build_print_parameter(section: &SectionSpec, param: &ParamSpec, value: &str) -> ConfigNode` (L368-386)
 - @brief Build a `--print` node for one selection parameter.
 - @details Heading shows `Token = <JSON value>` plus `(default)` or
 `(custom | default: <JSON default>)`; the attached `Sel` and
@@ -843,7 +854,7 @@ not a string. Complexity: O(1).
 - @return Parameter node with table detail lines.
 - @satisfies REQ-019
 
-### fn `pub fn build_info_section(section: &SectionSpec) -> ConfigNode` (L389-411)
+### fn `pub fn build_info_section(section: &SectionSpec) -> ConfigNode` (L395-417)
 - @brief Build an `--info` node for one fixed-schema section.
 - @details Metadata precedes real children: a complete `Full overwrite`
 command with a schema-valid sample object and a complete
@@ -852,7 +863,7 @@ command with a schema-valid sample object and a complete
 - @return Section node with metadata details and children.
 - @satisfies REQ-020
 
-### fn `pub fn build_info_parameter(section: &SectionSpec, param: &ParamSpec) -> ConfigNode` (L423-468)
+### fn `pub fn build_info_parameter(section: &SectionSpec, param: &ParamSpec) -> ConfigNode` (L429-474)
 - @brief Build an `--info` node for one selection parameter.
 - @details Heading reads `Token - [Type: constraints] description`;
 attached details are the `Default` line with its restore
@@ -864,7 +875,7 @@ schema-valid example value, and the `Allowed Values` table
 - @return Parameter node with documentation details.
 - @satisfies REQ-020
 
-### fn `pub fn build_print_root(payload: &Value, path: Option<&str>) -> Result<ConfigNode, ConfigError>` (L481-503)
+### fn `pub fn build_print_root(payload: &Value, path: Option<&str>) -> Result<ConfigNode, ConfigError>` (L487-509)
 - @brief Build the display root for `--print`.
 - @details Without a path the virtual `Application_Configuration` root
 carries the schema sections as children; with a canonical path
@@ -877,7 +888,7 @@ followed by its real descendants, without invented ancestors
 - @exception ConfigError When `config::resolve_path` rejects the path (REQ-022).
 - @satisfies REQ-019 REQ-022 DES-058
 
-### fn `pub fn build_info_root(path: Option<&str>) -> Result<ConfigNode, ConfigError>` (L513-528)
+### fn `pub fn build_info_root(path: Option<&str>) -> Result<ConfigNode, ConfigError>` (L519-534)
 - @brief Build the display root for `--info`.
 - @details Same node set as `--print` with documentation headings and
 detail formatters; a requested path renders that node as the
@@ -887,7 +898,7 @@ unconnected display root with its descendants (REQ-020).
 - @exception ConfigError When `config::resolve_path` rejects the path (REQ-022).
 - @satisfies REQ-020 REQ-022 DES-058
 
-### fn `fn render_tree_command(` `priv` (L542-553)
+### fn `fn render_tree_command(` `priv` (L548-559)
 - @brief Load the display payload and render one configuration tree.
 - @details Shared prologue of `--print` and `--info`: validates the
 operand count against `flag`, bootstraps storage, loads the
@@ -901,7 +912,7 @@ length + output length).
 - @return Rendered tree text without trailing newline.
 - @exception ConfigError On operand, file, path, or rendering failures.
 
-### fn `pub fn handle_print(` (L571-584)
+### fn `pub fn handle_print(` (L577-590)
 - @brief Execute `--print [Path]` (REQ-019).
 - @details Bootstraps storage, loads the schema-shaped display view via
 `config::load_display` so content persisted by an older schema
@@ -919,7 +930,7 @@ the success writer and report one diagnostic with exit 1
 - @exception io::Error When a writer fails.
 - @satisfies REQ-019 REQ-023
 
-### fn `pub fn handle_info(` (L600-613)
+### fn `pub fn handle_info(` (L606-619)
 - @brief Execute `--info [Path]` (REQ-020).
 - @details Shares the renderer with `--print` and loads the same
 schema-shaped display view so content persisted by an older
@@ -945,29 +956,29 @@ and report one diagnostic with exit 1 (REQ-023).
 |`ROOT_HEADING_PRINT`|const|pub|39||
 |`ROOT_HEADING_INFO`|const|pub|42||
 |`ROOT_TOKEN`|const|priv|46||
-|`TABLE_GLYPHS`|const|pub|53||
-|`NodeKind`|enum|pub|59-66|pub enum NodeKind|
-|`ConfigNode`|struct|pub|74-87|pub struct ConfigNode|
-|`ConfigNode`|impl|priv|89-115|impl ConfigNode|
-|`ConfigNode.new`|fn|pub|98-114|pub fn new(|
-|`display_width`|fn|pub|124-126|pub fn display_width(text: &str) -> usize|
-|`format_table`|fn|pub|144-190|pub fn format_table(headers: &[&str], rows: &[Vec<String>...|
-|`render_tree`|fn|pub|206-216|pub fn render_tree(root: &ConfigNode) -> String|
-|`emit_node`|fn|priv|227-260|fn emit_node(|
-|`json_string`|fn|priv|267-269|fn json_string(text: &str) -> String|
-|`selection_rows`|fn|priv|275-284|fn selection_rows(param: &ParamSpec, current: &str) -> Ve...|
-|`color_meaning`|fn|pub|295-304|pub fn color_meaning(token: &str) -> String|
-|`current_value`|fn|priv|313-317|fn current_value<'a>(payload: &'a Value, section_token: &...|
-|`section_heading`|fn|priv|323-328|fn section_heading(section: &SectionSpec) -> String|
-|`build_print_section`|fn|pub|335-351|pub fn build_print_section(section: &SectionSpec, payload...|
-|`build_print_parameter`|fn|pub|362-380|pub fn build_print_parameter(section: &SectionSpec, param...|
-|`build_info_section`|fn|pub|389-411|pub fn build_info_section(section: &SectionSpec) -> Confi...|
-|`build_info_parameter`|fn|pub|423-468|pub fn build_info_parameter(section: &SectionSpec, param:...|
-|`build_print_root`|fn|pub|481-503|pub fn build_print_root(payload: &Value, path: Option<&st...|
-|`build_info_root`|fn|pub|513-528|pub fn build_info_root(path: Option<&str>) -> Result<Conf...|
-|`render_tree_command`|fn|priv|542-553|fn render_tree_command(|
-|`handle_print`|fn|pub|571-584|pub fn handle_print(|
-|`handle_info`|fn|pub|600-613|pub fn handle_info(|
+|`TABLE_GLYPHS`|const|pub|57||
+|`NodeKind`|enum|pub|63-70|pub enum NodeKind|
+|`ConfigNode`|struct|pub|78-91|pub struct ConfigNode|
+|`ConfigNode`|impl|priv|93-119|impl ConfigNode|
+|`ConfigNode.new`|fn|pub|102-118|pub fn new(|
+|`display_width`|fn|pub|128-130|pub fn display_width(text: &str) -> usize|
+|`format_table`|fn|pub|150-196|pub fn format_table(headers: &[&str], rows: &[Vec<String>...|
+|`render_tree`|fn|pub|212-222|pub fn render_tree(root: &ConfigNode) -> String|
+|`emit_node`|fn|priv|233-266|fn emit_node(|
+|`json_string`|fn|priv|273-275|fn json_string(text: &str) -> String|
+|`selection_rows`|fn|priv|281-290|fn selection_rows(param: &ParamSpec, current: &str) -> Ve...|
+|`color_meaning`|fn|pub|301-310|pub fn color_meaning(token: &str) -> String|
+|`current_value`|fn|priv|319-323|fn current_value<'a>(payload: &'a Value, section_token: &...|
+|`section_heading`|fn|priv|329-334|fn section_heading(section: &SectionSpec) -> String|
+|`build_print_section`|fn|pub|341-357|pub fn build_print_section(section: &SectionSpec, payload...|
+|`build_print_parameter`|fn|pub|368-386|pub fn build_print_parameter(section: &SectionSpec, param...|
+|`build_info_section`|fn|pub|395-417|pub fn build_info_section(section: &SectionSpec) -> Confi...|
+|`build_info_parameter`|fn|pub|429-474|pub fn build_info_parameter(section: &SectionSpec, param:...|
+|`build_print_root`|fn|pub|487-509|pub fn build_print_root(payload: &Value, path: Option<&st...|
+|`build_info_root`|fn|pub|519-534|pub fn build_info_root(path: Option<&str>) -> Result<Conf...|
+|`render_tree_command`|fn|priv|548-559|fn render_tree_command(|
+|`handle_print`|fn|pub|577-590|pub fn handle_print(|
+|`handle_info`|fn|pub|606-619|pub fn handle_info(|
 
 
 ---

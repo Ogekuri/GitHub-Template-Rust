@@ -69,6 +69,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **A-20**: The release distribution formats are the `.crate` archive produced by `cargo package` and the pre-built bundle archive `githubtemplaterust-<version>-<triple>.tar.gz`; `scripts/build.sh` assembles both plus `SHA256SUMS` into `dist/`, and the release workflow rebuilds `dist/` from the tagged source tree; the `dist/` distribution artifacts are tracked repository content preserved across cleanup (DES-089, DES-090), while no `target/` content is tracked.
 - **A-21**: The host target triple equals the `host:` field of `cargo -vV` (`x86_64-unknown-linux-gnu` on the `ubuntu-24.04` runner); no cross-compilation is performed, so one bundle archive is produced per build.
 - **A-22**: The GitHub Actions artifact exchanging `dist/` between workflow jobs is named `dist`; `actions/upload-artifact@v5` and `actions/download-artifact@v6` declare a Node24 runtime.
+- **A-23**: The `--ver` and `--version` report is a plain aligned text listing without borders or header row; the table style mandates (DES-053 to DES-056) do not apply to it.
 
 ## 2. Project Requirements
 
@@ -194,7 +195,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-050**: MUST restrict `scripts/clean.sh` removals to the enumerated generated paths and MUST NOT delete tracked files, untracked user files, or `$HOME` application data.
 - **DES-051**: MUST execute `scripts/clean.sh` from `scripts/build.sh` after toolchain validation and before every build action, terminating non-zero when the cleanup fails.
 - **DES-052**: MUST guarantee that two consecutive `scripts/build.sh` executions perform the build from the identical generated-path startup state.
-- **DES-053**: MUST draw every `--print` and `--info` table using exclusively the characters `─`, `│`, `╭`, `╮`, `╰`, `╯`, `├`, `┤`, `┬`, `┴`, `┼`, `═`, `╞`, `╪`, `╡`.
+- **DES-053**: MUST draw every table the program prints using exclusively the base glyphs `─`, `│`, `╭`, `╮`, `╰`, `╯`, `├`, `┤`, `┬`, `┴`, `┼` and the separator glyphs `═`, `╤`, `╧`, `╞`, `╪`, `╡`.
 - **DES-054**: MUST render table outer borders with rounded corners: `╭`/`╮` on the top border, `╰`/`╯` on the bottom border, `┬`/`┴` column junctions.
 - **DES-055**: MUST separate each table header row from the content rows with the double-line border built from `╞`, `═`, `╪`, `╡`.
 - **DES-056**: MUST separate consecutive table content rows with the single-line border built from `├`, `─`, `┼`, `┤`.
@@ -243,6 +244,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-099**: MUST keep the Acknowledgments TODO instructing completion with acknowledgments to the authors of the projects from which the application derives or drew inspiration.
 - **DES-100**: MUST keep README.md free of unnecessary line-wrap breaks: every paragraph, list item, and table row occupies exactly one line, while headings, code blocks, and HTML element lines keep their required structure.
 - **DES-101**: MUST implement default-value pruning as one schema-driven normalization applied before validation and atomic persistence of every `--set` and `--unset` mutation.
+- **DES-102**: MUST NOT mandate any color or font attribute for table cell content; the DES-053 to DES-056 glyph mandates apply to borders and separators only.
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -346,7 +348,7 @@ Options:
 - **TST-021**: MUST verify DES-042, DES-043, and DES-083 by parsing `.github/workflows/release-cargo.yml`; pass iff `scripts/build.sh` is the only build step and no `scripts/pre-release-check.sh`, `cargo build`, or `cargo package` step executes.
 - **TST-022**: MUST verify DES-044 through DES-050 and DES-090 by executing `scripts/clean.sh` twice in a sandbox repository seeded with a `target/` tree, a `dist/` directory holding artifacts, a tracked file, and an untracked user file; pass iff the first run removes `target/` while preserving `dist/` with its artifacts, all preserved content survives both runs, and the second run exits 0 as a removal-free no-op.
 - **TST-023**: MUST verify DES-051 and CTN-011 by parsing `scripts/build.sh`, `scripts/clean.sh`, and `scripts/pre-release-check.sh`; pass iff the pre-build cleanup delegates to `scripts/clean.sh` before the `target/package/` stale-artifact removal and no destructive git command appears in any of the three scripts.
-- **TST-024**: MUST verify DES-053, DES-054, DES-055, and DES-056 by asserting every `--print` and `--info` table line uses only the mandated glyphs with rounded corners, the double-line header separator, and single-line row separators.
+- **TST-024**: MUST verify DES-053, DES-054, DES-055, and DES-056 by asserting every table line the program prints (via `--print` and `--info`) uses only the mandated base and separator glyphs with rounded corners, the double-line header separator, and single-line row separators.
 - **TST-025**: MUST verify REQ-042, REQ-043, and REQ-044 in an isolated `$HOME` by asserting the gated check performs no HTTPS request call and no cache write when `disable-version-check` is `yes`, and executes when the parameter holds the default or the configuration file is absent or malformed.
 - **TST-026**: MUST verify REQ-045 by asserting `--ver` fetches crates.io and GitHub and refreshes the cache even when `disable-version-check` is `yes`.
 - **TST-027**: MUST verify REQ-046 with an unwritable cache directory in an isolated `$HOME`: the CLI still dispatches, exits 0, and prints no traceback.

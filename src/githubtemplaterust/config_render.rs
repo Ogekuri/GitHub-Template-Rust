@@ -45,13 +45,17 @@ pub const ROOT_HEADING_INFO: &str =
 /// @brief Token of the virtual display root (never a CLI path).
 const ROOT_TOKEN: &str = "Application_Configuration";
 
-/// @brief Glyph set of every table drawn by `format_table` (DES-053).
-/// @details Rounded outer corners `╭` `╮` `╰` `╯`; single-line borders
-///          `─` with `┬` `┴` junctions and `├` `┼` `┤` row separators;
-///          double-line header separator `╞` `═` `╪` `╡`; `│` column
-///          separators.
-pub const TABLE_GLYPHS: [&str; 15] = [
-    "─", "│", "╭", "╮", "╰", "╯", "├", "┤", "┬", "┴", "┼", "═", "╞", "╪", "╡",
+/// @brief Exhaustive glyph whitelist of every table the program prints (DES-053).
+/// @details Base glyphs: `╭` `╮` `╰` `╯` rounded outer corners; `─` `│`
+///          single-line borders and column separators; `┬` `┴` top and
+///          bottom column junctions; `├` `┼` `┤` single-line
+///          row-separator junctions. Separator glyphs: `═` `╤` `╧` `╞`
+///          `╪` `╡` double-line borders; the header separator uses `╞`
+///          `═` `╪` `╡`. Cell content stays plain text: no color or font
+///          mandate applies (DES-102).
+/// @satisfies DES-053 DES-102
+pub const TABLE_GLYPHS: [&str; 17] = [
+    "─", "│", "╭", "╮", "╰", "╯", "├", "┤", "┬", "┴", "┼", "═", "╤", "╧", "╞", "╪", "╡",
 ];
 
 /// @brief Kind of one configuration tree node.
@@ -130,17 +134,19 @@ pub fn display_width(text: &str) -> usize {
 ///          header and all cells plus one space of padding on each side;
 ///          every border and row shares identical column boundaries, so
 ///          `┬`, `┼`, and `┴` align vertically with the `│` separators.
-///          Glyph contract (DES-053 to DES-056): rounded outer corners
-///          `╭` `╮` `╰` `╯`; single-line borders built from `─` with `┬`
-///          `┴` top and bottom junctions and `├` `┼` `┤` row-separator
-///          junctions; double-line header separator `╞═..╪..═╡` between
-///          the header row and the content rows. Complexity: O(rows times columns
-///          times cell width).
+///          Glyph contract (DES-053 to DES-056, DES-102): every table the
+///          program prints uses exclusively the DES-053 base glyphs with
+///          rounded outer corners `╭` `╮` `╰` `╯`; single-line borders
+///          built from `─` with `┬` `┴` top and bottom junctions and `├`
+///          `┼` `┤` row-separator junctions; double-line header separator
+///          `╞═..╪..═╡` between the header row and the content rows; cell
+///          content is plain text with no mandated color or font
+///          (DES-102). Complexity: O(rows times columns times cell width).
 /// @param headers Column header cells.
 /// @param rows Data rows, each holding exactly `headers.len()` cells.
 /// @return Physical table lines (borders and rows).
 /// @pre Every row holds exactly `headers.len()` cells.
-/// @satisfies DES-013 DES-053 DES-054 DES-055 DES-056
+/// @satisfies DES-013 DES-053 DES-054 DES-055 DES-056 DES-102
 pub fn format_table(headers: &[&str], rows: &[Vec<String>]) -> Vec<String> {
     let widths: Vec<usize> = headers
         .iter()
