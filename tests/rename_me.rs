@@ -235,7 +235,8 @@ fn assert_no_source_strings(copy_root: &Path, sources: &[&str]) {
 /// @details expected_output = exit status `0`, self-removal of the copied
 ///          script (DES-069), the residual-free contract over names and
 ///          text contents, and the new identity instantiated across the
-///          renamed module, binary, test, and launcher paths (DES-066);
+///          renamed module, binary, test, and launcher paths (the launcher
+///          instantiates to the program long-name path, DES-066);
 ///          expected_exception = none.
 #[test]
 fn test_rename_me_complete_rename_removes_all_source_strings() {
@@ -283,7 +284,7 @@ fn test_rename_me_complete_rename_removes_all_source_strings() {
         .is_file());
     assert!(copy_root
         .join("scripts")
-        .join(format!("{RENAMED_SHORTNAME}.sh"))
+        .join(format!("{RENAMED_PROGRAM}.sh"))
         .is_file());
     assert!(copy_root
         .join("tests")

@@ -3,7 +3,7 @@
 # AUTHORS: Ogekuri
 
 #/**
-# * @file templaterust.sh
+# * @file githubtemplaterust.sh
 # * @brief Local-run launcher of githubtemplaterust (PRJ-002).
 # * @details Resolves the repository root from the launcher location,
 # *          validates the launcher base directory against the git root,
@@ -150,7 +150,7 @@ prefetch_dependencies() {
     fi
     echo "ERROR: Cannot prefetch the Cargo.lock dependencies required by the frozen run (see the cargo diagnostic above)." >&2
     echo "Resolution: run once with network access from the repository root: ${CARGO_TOOL} fetch --locked --manifest-path ${manifest}" >&2
-    echo "Then retry scripts/templaterust.sh; the launcher keeps delegating through cargo run --frozen and never rewrites Cargo.lock." >&2
+    echo "Then retry scripts/githubtemplaterust.sh; the launcher keeps delegating through cargo run --frozen and never rewrites Cargo.lock." >&2
     echo "If the cargo diagnostic reports an outdated Cargo.lock instead, refresh it deliberately with cargo update and commit it." >&2
     return 1
 }

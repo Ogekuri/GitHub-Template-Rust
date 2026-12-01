@@ -33,7 +33,7 @@
 //!            HTTPS request is issued. Static contract tests read the tracked
 //!            workflow, manifest, README, and scripts as read-only fixtures.
 //!          - Launcher prefetch reproducers (PRJ-002, TST-029) run the
-//!            sandboxed `scripts/templaterust.sh` with an isolated `$HOME`
+//!            sandboxed `scripts/githubtemplaterust.sh` with an isolated `$HOME`
 //!            and a fresh empty `CARGO_HOME`; the recovery-path test blocks
 //!            cargo network access through an unreachable proxy
 //!            (`http://127.0.0.1:9`, `CARGO_NET_RETRY=0`), while the
@@ -2307,7 +2307,7 @@ fn test_readme_command_and_configuration_documentation_contract() {
 /// @brief CTN-013 (TST-029): the launcher delegates through `cargo run --frozen`.
 #[test]
 fn test_launcher_static_contract_uses_frozen_delegation() {
-    let launcher = fixture("scripts/templaterust.sh");
+    let launcher = fixture("scripts/githubtemplaterust.sh");
     assert!(launcher.contains("CARGO_TOOL=\"cargo\""));
     assert!(launcher.contains("command -v \"${CARGO_TOOL}\""));
     assert!(launcher.contains("run --frozen --manifest-path"));
@@ -2338,7 +2338,7 @@ fn run_launcher_with_fresh_cache(repo: &Path, sandbox: &TempDir, block_network: 
     fs::create_dir_all(&cargo_home).expect("create fresh cargo home");
     let mut command = Command::new(locate("bash"));
     command
-        .arg(repo.join("scripts").join("templaterust.sh"))
+        .arg(repo.join("scripts").join("githubtemplaterust.sh"))
         .arg("--help")
         .current_dir(sandbox.path())
         .env("HOME", &home)
@@ -2406,7 +2406,7 @@ fn test_launcher_reports_recovery_when_locked_dependencies_cannot_be_prefetched(
         "",
         "Cargo.lock must stay unchanged"
     );
-    let launcher = fs::read_to_string(repo.join("scripts").join("templaterust.sh"))
+    let launcher = fs::read_to_string(repo.join("scripts").join("githubtemplaterust.sh"))
         .expect("read sandbox launcher");
     let offline_probe = launcher
         .find("fetch --frozen --manifest-path")
@@ -2422,7 +2422,7 @@ fn test_launcher_reports_recovery_when_locked_dependencies_cannot_be_prefetched(
 
 /// @brief Reproducer (PRJ-002, CTN-013, TST-029): the launcher recovers from an
 ///        empty cargo home by prefetching the locked dependency set.
-/// @details Defect: the user scenario `scripts/templaterust.sh` on a fresh
+/// @details Defect: the user scenario `scripts/githubtemplaterust.sh` on a fresh
 ///          machine failed with `error: no matching package named ... found`
 ///          (exit 101). expected_output = exit status `0`, stdout equal to the
 ///          REQ-001 help screen (launcher progress goes to stderr only), stderr
@@ -2487,8 +2487,8 @@ fn test_launcher_missing_cargo_exits_nonzero() {
     let repo = sandbox.path().join("project");
     fs::create_dir_all(repo.join("scripts")).unwrap();
     fs::copy(
-        Path::new(REPO_ROOT).join("scripts/templaterust.sh"),
-        repo.join("scripts/templaterust.sh"),
+        Path::new(REPO_ROOT).join("scripts/githubtemplaterust.sh"),
+        repo.join("scripts/githubtemplaterust.sh"),
     )
     .unwrap();
     let init = Command::new("git")
@@ -2499,7 +2499,7 @@ fn test_launcher_missing_cargo_exits_nonzero() {
     assert!(init.status.success());
     let path = OsString::from(bin.as_os_str());
     let output = Command::new(locate("bash"))
-        .arg(repo.join("scripts/templaterust.sh"))
+        .arg(repo.join("scripts/githubtemplaterust.sh"))
         .arg("--help")
         .env_clear()
         .env("PATH", &path)
