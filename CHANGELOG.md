@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.1](https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.1) - 2026-12-01
+### 🚜  Changes
+- rename launcher script to githubtemplaterust.sh [useReq] *(launcher)*
+  PRJ-002, CTN-003: rename scripts/templaterust.sh to scripts/githubtemplaterust.sh; update the @file tag and the recovery diagnostic to the long-name path.
+  CTN-013: mandate the long-name binary delegation cargo run --frozen --bin githubtemplaterust.
+  scripts/rename-me.sh stays unchanged and keeps working: the generic deepest-first rename (DES-065, DES-066) instantiates the launcher to the program long-name path; TST-033/TST-034 assert scripts/<program>.sh.
+  TST-029 launcher references updated; README.md, REQUIREMENTS.md and WORKFLOW.md aligned.
+  Verification: cargo test 60 passed, 0 failed, 4 ignored; cargo geiger reports zero first-party findings.
+
 ## [0.1.0](https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0) - 2026-11-30
 ### ⛰️  Features
 - mandate README chapter TODOs and unwrap line-wrapped paragraphs [useReq] *(readme)*
@@ -98,5 +107,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
+- \[0.1.1\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.1
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
+[0.1.1]: https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.1
