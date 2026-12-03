@@ -6,8 +6,10 @@
 # * @file pre-release-check.sh
 # * @brief Authoritative release-readiness verifier for githubtemplaterust.
 # * @details Executes, fail-fast, every check applicable to this project:
-# *          toolchain validation, tracked shell-script syntax validation
-# *          (`bash -n`, plus ShellCheck when installed), Rust type-checking
+# *          toolchain validation, the pre-flight static source verification
+# *          through the `cli-usereq` program resolved on `PATH`, tracked
+# *          shell-script syntax validation (`bash -n`, plus ShellCheck when
+# *          installed), Rust type-checking
 # *          of all targets (`cargo check --all-targets`), the complete
 # *          `cargo test` suite, a complete out-of-tree release build into
 # *          a temporary directory (`cargo build --release` plus
@@ -28,7 +30,8 @@
 # * @post On success the repository is exactly as clean as before the run and
 # *       no build artifact remains; on failure the exit status is non-zero.
 # * @satisfies PRJ-008 DES-026 DES-027 DES-028 DES-029 DES-030 DES-031 DES-032
-# *            DES-033 DES-034 DES-035 DES-036 DES-037 DES-038 CTN-011
+# *            DES-033 DES-034 DES-035 DES-036 DES-037 DES-038 DES-039
+# *            DES-103 DES-104 CTN-011
 # */
 
 #/**
@@ -158,6 +161,32 @@ run_check() {
         echo "ERROR: pre-release check failed: ${check_name}" >&2
         exit 1
     fi
+}
+
+#/**
+# * @brief Execute the pre-flight static source verification via `cli-usereq`.
+# * @details Requires the `cli-usereq` program on `PATH`; a missing program is
+# *          a failed check with a diagnostic naming the tool (DES-104).
+# *          Invokes the mandated argv `cli-usereq static-check --prj-base
+# *          <project base>` with standard output redirected to `/dev/null`
+# *          so verbose tool output never reaches the console (DES-103);
+# *          standard error is preserved so tool diagnostics remain visible.
+# *          `<project base>` is the repository root resolved at startup
+# *          independently of the invocation directory (DES-026). The tool
+# *          exit status propagates to the caller; any non-zero status is a
+# *          failed check (DES-104) handled fail-fast by `run_check`
+# *          (DES-027) before every build verification (DES-039).
+# * @return Status 0 when the static verification passes; status 1 when the
+# *         `cli-usereq` program is missing from `PATH` or the verification
+# *         reports any finding.
+# * @satisfies DES-039 DES-103 DES-104
+# */
+run_static_source_check() {
+    if ! command -v cli-usereq > /dev/null 2>&1; then
+        echo "ERROR: Required tool not found: cli-usereq" >&2
+        return 1
+    fi
+    cli-usereq static-check --prj-base "${PROJECT_ROOT}" > /dev/null
 }
 
 #/**
@@ -330,6 +359,17 @@ validate_artifacts() {
     done
     return 0
 }
+
+#/**
+# * @brief Run the pre-flight static source-check phase.
+# * @details Executes the `cli-usereq` static verification of the repository
+# *          sources as the first verification phase, in the initial part of
+# *          the script and before every build verification; a missing
+# *          `cli-usereq` program or a failed verification aborts the whole
+# *          run with a diagnostic naming the failed check.
+# * @satisfies DES-027 DES-039 DES-103 DES-104
+# */
+run_check "static-source-check" run_static_source_check
 
 #/**
 # * @brief Run the shell-script syntax phase.
