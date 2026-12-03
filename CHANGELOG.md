@@ -1,6 +1,23 @@
 # Changelog
 
-## [0.1.1](https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.1) - 2026-12-01
+## [0.1.2](https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.2) - 2026-12-03
+### ⛰️  Features
+- Add static check to scripts/pre-release-check.sh script.
+
+### 🐛  Bug Fixes
+- pass ShellCheck gate and guard rm -rf operand [useReq] *(pre-release-check)*
+  ShellCheck 0.11 flagged the six indirectly invoked functions of
+  scripts/pre-release-check.sh (SC2329: the on_exit trap handler, its
+  cleanup_and_verify callee, and the run_check phase arguments) because
+  the terminating exit discards argument-reference tracking, plus SC2115
+  on the unguarded rm -rf operand; the release gate aborted with
+  ERROR: ShellCheck validation failed. in the shell-script-syntax phase.
+  Added targeted disable directives with justification comments, applied
+  the ${var:?} expansion guards, documented the guard in the cleanup
+  @details, and added a DES-029 reproducer test asserting a clean
+  ShellCheck pass on every tracked script (61 tests pass; the full
+  pre-release check exits 0 with the repository left clean).
+
 ### 🚜  Changes
 - rename launcher script to githubtemplaterust.sh [useReq] *(launcher)*
   PRJ-002, CTN-003: rename scripts/templaterust.sh to scripts/githubtemplaterust.sh; update the @file tag and the recovery diagnostic to the long-name path.
@@ -107,7 +124,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
-- \[0.1.1\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.1
+- \[0.1.2\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.2
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
-[0.1.1]: https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.1
+[0.1.2]: https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.2
