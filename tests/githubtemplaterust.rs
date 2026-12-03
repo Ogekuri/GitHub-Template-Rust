@@ -2959,3 +2959,68 @@ fn test_pre_release_check_failing_tool_reports_phase_and_cleans() {
     assert_eq!(git_status(&repo, true), baseline);
     assert!(!repo.join("target").exists());
 }
+
+/// @brief Locate one executable on `PATH` without failing when absent.
+/// @param tool Executable file name to search for.
+/// @return First matching path on `PATH`, or `None` when the tool is not
+///         installed; mirrors `locate` with a non-panicking contract.
+fn optional_tool(tool: &str) -> Option<PathBuf> {
+    std::env::var_os("PATH")
+        .map(|paths| {
+            std::env::split_paths(&paths)
+                .map(|directory| directory.join(tool))
+                .collect::<Vec<PathBuf>>()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .find(|candidate| candidate.is_file())
+}
+
+/// @brief DES-029 (shell-script-syntax phase of the release gate):
+///        ShellCheck, when installed, reports zero findings on every
+///        tracked shell script.
+/// @details Reproducer of the release-gate defect in
+///          `scripts/pre-release-check.sh`: ShellCheck 0.11.0 emitted
+///          SC2329 for every indirectly invoked function (the `on_exit`
+///          trap handler, the `cleanup_and_verify` callee of `on_exit`,
+///          and the five phase functions passed as `run_check` arguments)
+///          because the terminating `exit` of the script discards
+///          argument-reference tracking, plus SC2115 on the unguarded
+///          `rm -rf -- "${PROJECT_ROOT}/${entry_path}"` operand; the
+///          script aborted with `ERROR: ShellCheck validation failed.`
+///          Expected output: ShellCheck exits 0 on the five tracked
+///          scripts of the DES-009 layout. The test mirrors the DES-029
+///          installed-only condition and skips when `shellcheck` is
+///          absent, exactly like the verified script phase.
+/// @satisfies DES-029
+#[test]
+fn test_tracked_shell_scripts_pass_shellcheck_when_installed() {
+    let shellcheck = match optional_tool("shellcheck") {
+        Some(path) => path,
+        None => {
+            eprintln!("SKIP: shellcheck not installed; the DES-029 phase would skip it.");
+            return;
+        }
+    };
+    let tracked_scripts = [
+        "scripts/build.sh",
+        "scripts/clean.sh",
+        "scripts/githubtemplaterust.sh",
+        "scripts/pre-release-check.sh",
+        "scripts/rename-me.sh",
+    ];
+    let mut command = Command::new(&shellcheck);
+    for script in tracked_scripts {
+        command.arg(Path::new(REPO_ROOT).join(script));
+    }
+    let output = command.output().unwrap();
+    let report = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.status.success(),
+        "ShellCheck reported findings on the tracked scripts:\n{report}"
+    );
+}

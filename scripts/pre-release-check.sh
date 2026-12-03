@@ -101,6 +101,10 @@ mkdir -p "${BUILD_OUT_DIR}"
 # *          interruptions still trigger the EXIT trap and full cleanup.
 # * @satisfies DES-034 DES-035 DES-038
 # */
+# Invoked only indirectly as the EXIT trap handler (DES-034); ShellCheck
+# cannot track a trap-name reference once the script carries a terminating
+# exit, so the SC2329 false positive is disabled here.
+# shellcheck disable=SC2329
 on_exit() {
     local exit_code=$?
     trap - EXIT
@@ -181,6 +185,10 @@ run_check() {
 # *         reports any finding.
 # * @satisfies DES-039 DES-103 DES-104
 # */
+# Invoked only indirectly as a run_check phase argument (DES-027, DES-039);
+# ShellCheck cannot track the argument reference (SC2329); directive
+# required.
+# shellcheck disable=SC2329
 run_static_source_check() {
     if ! command -v cli-usereq > /dev/null 2>&1; then
         echo "ERROR: Required tool not found: cli-usereq" >&2
@@ -200,6 +208,10 @@ run_static_source_check() {
 # *         script otherwise.
 # * @satisfies DES-029
 # */
+# Invoked only indirectly as a run_check phase argument (DES-029);
+# ShellCheck cannot track the argument reference (SC2329); directive
+# required.
+# shellcheck disable=SC2329
 run_shell_syntax_checks() {
     local tracked_scripts script_file
     if ! tracked_scripts=$(git -C "${PROJECT_ROOT}" ls-files '*.sh'); then
@@ -238,6 +250,8 @@ run_shell_syntax_checks() {
 # *          (`!!`) entries absent from the pre-execution baseline, so only
 # *          run-generated paths are deleted and pre-existing user content,
 # *          tracked files, and staged entries are never touched (DES-036).
+# *          The removal operand carries `:?` guards so an empty project
+# *          root or entry path can never expand to `/`.
 # *          Then it requires the final repository status to equal the
 # *          baseline and removes the system temporary work area. Returns
 # *          non-zero when any removal fails or the final state differs;
@@ -247,6 +261,9 @@ run_shell_syntax_checks() {
 # *         status 1 otherwise.
 # * @satisfies DES-034 DES-035 DES-036 DES-037
 # */
+# Invoked only indirectly from the on_exit trap handler (DES-034);
+# ShellCheck cannot track the reference (SC2329); directive required.
+# shellcheck disable=SC2329
 cleanup_and_verify() {
     local cleanup_rc=0
     local entry entry_path
@@ -265,7 +282,7 @@ cleanup_and_verify() {
         fi
         if [ -e "${PROJECT_ROOT}/${entry_path}" ] || [ -L "${PROJECT_ROOT}/${entry_path}" ]; then
             echo "==> [CLEANUP] removing generated path: ${entry_path}"
-            rm -rf -- "${PROJECT_ROOT}/${entry_path}" || cleanup_rc=1
+            rm -rf -- "${PROJECT_ROOT:?}/${entry_path:?}" || cleanup_rc=1
         fi
     done < "${CURRENT_FILE}"
     if ! git -C "${PROJECT_ROOT}" -c core.quotepath=false status --porcelain --ignored > "${FINAL_FILE}"; then
@@ -299,6 +316,10 @@ cleanup_and_verify() {
 # * @return Status 0 when both commands succeed; the cargo exit status otherwise.
 # * @satisfies DES-032
 # */
+# Invoked only indirectly as a run_check phase argument (DES-032);
+# ShellCheck cannot track the argument reference (SC2329); directive
+# required.
+# shellcheck disable=SC2329
 run_out_of_tree_build() {
     cargo build --release --locked
     cargo package --locked --allow-dirty
@@ -315,6 +336,10 @@ run_out_of_tree_build() {
 # * @return Status 0 when all artifacts are valid; status 1 otherwise.
 # * @satisfies DES-033
 # */
+# Invoked only indirectly as a run_check phase argument (DES-033);
+# ShellCheck cannot track the argument reference (SC2329); directive
+# required.
+# shellcheck disable=SC2329
 validate_artifacts() {
     local package_dir="${BUILD_OUT_DIR}/package"
     local release_dir="${BUILD_OUT_DIR}/release"
