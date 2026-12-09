@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.2](https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.2) - 2026-12-03
+## [0.1.3](https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.3) - 2026-12-09
 ### ⛰️  Features
 - Add static check to scripts/pre-release-check.sh script.
 
@@ -19,6 +19,17 @@
   pre-release check exits 0 with the repository left clean).
 
 ### 🚜  Changes
+- keep script on disk and print per-string verification evidence [useReq] *(rename-me.sh)*
+  SRS: DES-069 drops the self-removal mandate; new DES-105..DES-109
+  mandate per-source evidence lines, script retention, and the final
+  /req-change removal message with the exact change-request text.
+  Script: verify_residuals unchanged; new print_verification_evidence
+  prints one OK line per active source string; the final block
+  instructs manual removal via /req-change (skill req-change); the
+  self-removal branch is removed.
+  Tests: tests/rename_me.rs aligns to TST-033/TST-034 (retained script
+  byte-equality, content-scan exclusion) and adds the TST-044 output
+  contract assertions.
 - rename launcher script to githubtemplaterust.sh [useReq] *(launcher)*
   PRJ-002, CTN-003: rename scripts/templaterust.sh to scripts/githubtemplaterust.sh; update the @file tag and the recovery diagnostic to the long-name path.
   CTN-013: mandate the long-name binary delegation cargo run --frozen --bin githubtemplaterust.
@@ -124,7 +135,7 @@
 # History
 
 - \[0.1.0\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
-- \[0.1.2\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.2
+- \[0.1.3\]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.3
 
 [0.1.0]: https://github.com/Ogekuri/GitHub-Template-Rust/releases/tag/v0.1.0
-[0.1.2]: https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.2
+[0.1.3]: https://github.com/Ogekuri/GitHub-Template-Rust/compare/v0.1.0..v0.1.3
