@@ -212,7 +212,7 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-066**: MUST rename every file and directory whose name contains an active source string, applying the same mapping deepest-first.
 - **DES-067**: MUST substitute program-name occurrences inside `.github/workflows/release-cargo.yml` with `publishname` before the global `program` substitution (A-15).
 - **DES-068**: MUST terminate non-zero with a diagnostic when any substitution, rename, or residual verification step fails.
-- **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, and MUST remove `scripts/rename-me.sh` only after full success.
+- **DES-069**: MUST verify after renaming that no active source string remains in any processed content, filename, or path, terminating non-zero with a diagnostic on any residual occurrence.
 - **DES-070**: MUST provide `.galias.conf` at the repository root as the galias configuration file driving release version-number management.
 - **DES-071**: MUST define exactly four `ver_rules` selecting `README.md`, `scripts/**/*.sh`, `Cargo.toml`, and `Cargo.lock`, each regex capturing the release version in group 1.
 - **DES-072**: MUST anchor the `Cargo.toml` and `Cargo.lock` regexes to the `githubtemplaterust` package entry so dependency package versions never match.
@@ -248,6 +248,11 @@ Assumptions (non-normative; reversible interpretations of unspecified details):
 - **DES-102**: MUST NOT mandate any color or font attribute for table cell content; the DES-053 to DES-056 glyph mandates apply to borders and separators only.
 - **DES-103**: MUST invoke the static verification with the exact syntax `cli-usereq static-check --prj-base <project base> >/dev/null`, where the operand holds the resolved repository base path.
 - **DES-104**: MUST treat a `cli-usereq` program absent from `PATH` and a non-zero static-verification exit status as failed checks.
+- **DES-105**: MUST print after successful residual verification one evidence line per active source string reporting the project-wide search and its zero occurrences.
+- **DES-106**: MUST leave `scripts/rename-me.sh` present and byte-unchanged on disk after every execution; the user removes it manually after success.
+- **DES-107**: MUST print after all evidence lines a final success message instructing the user to remove `scripts/rename-me.sh` through a change request.
+- **DES-108**: MUST name in the final message both the `/req-change` slash command and the `req-change` skill as valid change-request entry points.
+- **DES-109**: MUST print in the final message the exact change-request text `/req-change Remove the script scripts/rename-me.sh, its requirements, and all related tests.`
 
 ### 3.2 Functions
 - **REQ-001**: MUST print the verbatim English help screen (template below) when invoked with `--help` or with no arguments.
@@ -360,8 +365,8 @@ Options:
 - **TST-030**: MUST verify DES-057 by parsing `Cargo.toml`: the `[package]` section declares `edition` with value `2021` or later.
 - **TST-031**: MUST verify DES-003 and REQ-048 by parsing `Cargo.toml` and the `src/` tree: exactly the binary targets `githubtemplaterust` (`src/main.rs`) and `templaterust` (`src/bin/templaterust.rs`) exist, both invoking the shared library dispatch.
 - **TST-032**: MUST verify DES-059 and DES-060 by parsing `README.md`: upgrade rows match the mandated argv and no schema-empty or configurable-color claims remain.
-- **TST-033**: MUST verify `scripts/rename-me.sh` by copying the template working tree into `temp/`, executing the copied script with all seven parameters, and asserting exit status 0.
-- **TST-034**: MUST pass TST-033 iff no source string remains in any copied text-file content, filename, or path (binary archives excluded from content scanning).
+- **TST-033**: MUST verify `scripts/rename-me.sh` by copying the template working tree into `temp/`, executing the copied script with all seven parameters, asserting exit status 0 and the copied script present and unchanged (DES-106).
+- **TST-034**: MUST pass TST-033 iff no source string remains in any copied text-file content, filename, or path, excluding the retained script itself and binary archives from content scanning.
 - **TST-035**: MUST verify DES-070 through DES-073 by parsing `.galias.conf` and asserting every rule extracts only versions equal to the `Cargo.toml` package version across all tracked matches.
 - **TST-036**: MUST derive every unit-test expectation of the installed program version from the compiled `VERSION` constant (`Cargo.toml` package version) because galias manages release version numbers (DES-070).
 - **TST-037**: MUST express every mocked crates.io release version that the automatic check compares as the `VERSION` constant or a constant-derived older value, keeping gated-check tests valid across galias release bumps.
@@ -371,3 +376,4 @@ Options:
 - **TST-041**: MUST verify DES-100 by scanning README.md outside fenced code blocks, headings, and HTML element lines; pass iff no sentence-continuation line break (line-wrap) remains.
 - **TST-042**: MUST verify REQ-049 to REQ-053 in an isolated `$HOME`: a non-default `--set` persists exactly the override member; a default-valued `--set` and every `--unset` remove members leaving `{}`; bootstrap writes `{}`; `--get` resolves schema defaults; sparse files pass validation.
 - **TST-043**: MUST verify DES-039, DES-103, and DES-104 by executing `scripts/pre-release-check.sh` with a `cli-usereq`-less `PATH` and with a non-zero-exiting stub: pass iff both runs abort non-zero naming the static-source-check phase.
+- **TST-044**: MUST verify DES-105 to DES-109 by asserting on a successful TST-033 run the per-active-source evidence lines and the byte-exact final change-request message.

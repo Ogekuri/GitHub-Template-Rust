@@ -22,10 +22,15 @@
 # *          every file and directory whose name carries an active source
 # *          string, deepest-first (DES-066), verifies that no active
 # *          source string survives in any processed content, filename, or
-# *          path (DES-069), and finally removes itself so the renamed
-# *          tree no longer contains any template source string. On any
-# *          failure the script terminates non-zero with a diagnostic on
-# *          stderr and keeps itself on disk (DES-068).
+# *          path (DES-069), then prints one verification evidence line
+# *          per active source string reporting the project-wide search
+# *          and its zero occurrences (DES-105), and finally prints the
+# *          success message instructing the manual removal of this script
+# *          through a change request (DES-107 to DES-109). The script
+# *          never removes or modifies itself and stays byte-unchanged on
+# *          disk after every execution outcome; the user removes it
+# *          manually after success (DES-106). On any failure the script
+# *          terminates non-zero with a diagnostic on stderr (DES-068).
 # * @note The publish-workflow pre-pass substitutes program-name occurrences
 # *       inside `.github/workflows/release-cargo.yml` with `--publishname`
 # *       before the global `program` substitution (DES-067, A-15); the
@@ -42,12 +47,15 @@
 # *       (A-14).
 # * @pre GNU userland with bash, find, grep, sed, mv, rm, mktemp; the
 # *      invocation directory is irrelevant.
-# * @post On success the copy carries the new identity everywhere and
-# *       this script no longer exists; on failure the exit status is
-# *       non-zero, a diagnostic is printed on stderr, and this script is
-# *       preserved unchanged.
+# * @post On success the copy carries the new identity everywhere, one
+# *       evidence line per active source string and the exact
+# *       change-request removal message are printed on stdout, and this
+# *       script remains present and byte-unchanged on disk; on failure
+# *       the exit status is non-zero, a diagnostic is printed on stderr,
+# *       and this script is preserved unchanged.
 # * @satisfies PRJ-010 DES-061 DES-062 DES-063 DES-064 DES-065 DES-066
-# *            DES-067 DES-068 DES-069 CTN-014
+# *            DES-067 DES-068 DES-069 DES-105 DES-106 DES-107 DES-108
+# *            DES-109 CTN-014
 # */
 
 set -Eeuo pipefail
@@ -100,9 +108,11 @@ Optional parameters:
   --author       Replaces "Francesco Rolando" (default: keep).
   --owner        Replaces "Ogekuri" (default: keep).
 
-Exit status: 0 on success (this script removes itself); non-zero with a
-stderr diagnostic on any usage, substitution, rename, or verification
-failure (this script is kept).
+Exit status: 0 on success (one verification evidence line is printed per
+active source string, then a final message instructs removing this script
+through the /req-change change request; this script stays on disk and must
+be removed manually); non-zero with a stderr diagnostic on any usage,
+substitution, rename, or verification failure (this script is kept).
 EOF
 }
 
@@ -379,6 +389,24 @@ verify_residuals() {
 }
 
 #/**
+# * @brief Print one verification evidence line per active source string.
+# * @details Callable only after `verify_residuals` succeeded, so every
+# *          active source string holds zero occurrences in the scanned
+# *          text-file contents and in every file/directory basename; each
+# *          evidence line pairs one source string with its project-wide
+# *          negative search result (DES-105). Complexity: O(number of
+# *          active source strings).
+# * @return {none} Prints one stdout line per active source string.
+# * @satisfies DES-105
+# */
+print_verification_evidence() {
+    local source
+    for source in "${ACTIVE_SOURCES[@]}"; do
+        echo "==> [VERIFY] OK: no occurrence of \"${source}\" remains in contents, filenames, or paths."
+    done
+}
+
+#/**
 # * @brief Parse the CLI parameters before any mutation (DES-062).
 # * @details Accepts the five mandatory value-taking parameters, the two
 # *          optional value-taking parameters defaulting to their template
@@ -532,13 +560,18 @@ add_rule "Francesco Rolando" "${AUTHOR_VALUE}"
 add_rule "Ogekuri" "${OWNER_VALUE}"
 
 #/**
-# * @brief Execute the rename phases and finalize (DES-067 to DES-069).
+# * @brief Execute the rename phases and finalize (DES-067 to DES-109).
 # * @details Order: publish-workflow pre-pass (DES-067), content
 # *          substitution (DES-064, DES-065), deepest-first path renames
-# *          (DES-066), residual verification (DES-069), self-removal
-# *          (DES-069). Any failure exits non-zero with a stderr
-# *          diagnostic and keeps the script on disk (DES-068).
-# * @satisfies DES-067 DES-068 DES-069
+# *          (DES-066), residual verification (DES-069), per-source
+# *          verification evidence (DES-105), final change-request
+# *          message (DES-107 to DES-109). The script never removes or
+# *          modifies itself and stays byte-unchanged on disk (DES-106);
+# *          the user removes it manually after success. Any failure
+# *          exits non-zero with a stderr diagnostic and keeps the script
+# *          on disk (DES-068).
+# * @satisfies DES-067 DES-068 DES-069 DES-105 DES-106 DES-107 DES-108
+# *            DES-109
 # */
 apply_publishname_prepass
 substitute_contents
@@ -547,9 +580,10 @@ if ! verify_residuals; then
     echo "ERROR: Residual template strings detected; the rename is incomplete and this script is kept." >&2
     exit 1
 fi
-if ! rm -- "${FULL_PATH}"; then
-    echo "ERROR: Unable to remove the rename script itself: ${FULL_PATH}" >&2
-    exit 1
-fi
-echo "==> [RENAME] template renamed successfully; ${SCRIPT_RELATIVE_PATH} removed itself."
+print_verification_evidence
+echo "==> [RENAME] template renamed successfully; every active template source string is verified absent."
+echo "==> [ACTION REQUIRED] Remove the script scripts/rename-me.sh manually; the removal goes through a change request."
+echo "==> Valid change-request entry points: slash command /req-change (skill req-change)."
+echo "==> Exact change-request text:"
+echo "/req-change Remove the script scripts/rename-me.sh, its requirements, and all related tests."
 exit 0

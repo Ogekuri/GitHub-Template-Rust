@@ -1,7 +1,8 @@
 //! @file rename_me.rs
-//! @brief HDT integration suite (Generator mode) covering TST-033 and
-//!        TST-034 for the one-shot template instantiation script
-//!        `scripts/rename-me.sh` (PRJ-010, DES-061 to DES-069).
+//! @brief HDT integration suite (Generator mode) covering TST-033,
+//!        TST-034, and TST-044 for the one-shot template instantiation
+//!        script `scripts/rename-me.sh` (PRJ-010, DES-061 to DES-069,
+//!        DES-105 to DES-109).
 //! @details HDT static-analysis artifact (Generator mode, section 7.1):
 //!          - UUTs and levels: L3 = `scripts/rename-me.sh` executed
 //!            end-to-end as one script-level unit (bash orchestration of
@@ -54,6 +55,21 @@ const SOURCE_STRINGS: [&str; 6] = [
 
 /// @brief Optional-parameter source strings preserved on omission (DES-063).
 const OPTIONAL_SOURCE_STRINGS: [&str; 2] = ["Francesco Rolando", "Ogekuri"];
+
+/// @brief Exact change-request removal text mandated by DES-109; the
+///        successful script run must print it verbatim on stdout.
+const CHANGE_REQUEST_TEXT: &str =
+    "/req-change Remove the script scripts/rename-me.sh, its requirements, and all related tests.";
+
+/// @brief Render the exact stdout evidence line of one verified-absent
+///        source string (DES-105, TST-044).
+/// @param source Active source string reported as absent.
+/// @return Byte-exact expected stdout evidence line.
+fn expected_evidence_line(source: &str) -> String {
+    format!(
+        "==> [VERIFY] OK: no occurrence of \"{source}\" remains in contents, filenames, or paths."
+    )
+}
 
 /// @brief Target identity values of the complete-rename vector; none of
 ///        them contains any source string as a substring.
@@ -197,7 +213,10 @@ fn is_text_content(content: &[u8]) -> bool {
 ///          byte-wise; violations panic with the offending path and string.
 /// @param copy_root Sandbox copy root to scan.
 /// @param sources Source strings that must be absent.
-fn assert_no_source_strings(copy_root: &Path, sources: &[&str]) {
+/// @param content_exclusions Paths whose content scan is skipped while
+///        their names stay checked; TST-034 excludes the retained script
+///        itself, which legitimately carries the substitution table.
+fn assert_no_source_strings(copy_root: &Path, sources: &[&str], content_exclusions: &[PathBuf]) {
     let mut stack = vec![copy_root.to_path_buf()];
     while let Some(directory) = stack.pop() {
         for entry in fs::read_dir(&directory).unwrap().flatten() {
@@ -212,6 +231,9 @@ fn assert_no_source_strings(copy_root: &Path, sources: &[&str]) {
             }
             if path.is_dir() {
                 stack.push(path);
+                continue;
+            }
+            if content_exclusions.iter().any(|excluded| path == *excluded) {
                 continue;
             }
             let content = fs::read(&path).unwrap();
@@ -231,13 +253,17 @@ fn assert_no_source_strings(copy_root: &Path, sources: &[&str]) {
     }
 }
 
-/// @brief TST-033 and TST-034 happy path: full seven-parameter rename.
-/// @details expected_output = exit status `0`, self-removal of the copied
-///          script (DES-069), the residual-free contract over names and
-///          text contents, and the new identity instantiated across the
-///          renamed module, binary, test, and launcher paths (the launcher
-///          instantiates to the program long-name path, DES-066);
-///          expected_exception = none.
+/// @brief TST-033, TST-034, and TST-044 happy path: full seven-parameter rename.
+/// @details expected_output = exit status `0`, byte-unchanged retention of
+///          the copied script on disk (DES-106; the user removes it
+///          manually), one exact stdout evidence line per active source
+///          string (DES-105), the final change-request message with the
+///          byte-exact removal text (DES-107 to DES-109), the residual-free
+///          contract over names and text contents excluding the retained
+///          script itself (TST-034), and the new identity instantiated
+///          across the renamed module, binary, test, and launcher paths
+///          (the launcher instantiates to the program long-name path,
+///          DES-066); expected_exception = none.
 #[test]
 fn test_rename_me_complete_rename_removes_all_source_strings() {
     let work_root = sandbox_root("complete");
@@ -253,10 +279,41 @@ fn test_rename_me_complete_rename_removes_all_source_strings() {
         String::from_utf8_lossy(&result.stderr)
     );
     assert!(
-        !script.exists(),
-        "the rename script must remove itself after full success (DES-069)"
+        script.is_file(),
+        "the copied rename script must stay on disk; the user removes it manually (DES-106)"
     );
-    assert_no_source_strings(&copy_root, &SOURCE_STRINGS);
+    let retained_bytes = fs::read(&script).unwrap();
+    assert_eq!(
+        retained_bytes,
+        fs::read(Path::new(SCRIPT_PATH)).unwrap(),
+        "the retained rename script must remain byte-unchanged (DES-106, TST-033)"
+    );
+    let stdout = String::from_utf8_lossy(&result.stdout).into_owned();
+    for source in SOURCE_STRINGS {
+        let expected_line = expected_evidence_line(source);
+        assert_eq!(
+            stdout.matches(&expected_line).count(),
+            1,
+            "exactly one evidence line is expected for source {source:?} (DES-105, TST-044)"
+        );
+    }
+    assert!(
+        stdout.contains("template renamed successfully"),
+        "the final success message must instruct the manual removal (DES-107, TST-044)"
+    );
+    assert!(
+        stdout.contains("slash command /req-change"),
+        "the final message must name the /req-change slash command (DES-108, TST-044)"
+    );
+    assert!(
+        stdout.contains("skill req-change"),
+        "the final message must name the req-change skill (DES-108, TST-044)"
+    );
+    assert!(
+        stdout.contains(CHANGE_REQUEST_TEXT),
+        "the final message must print the exact change-request text (DES-109, TST-044)"
+    );
+    assert_no_source_strings(&copy_root, &SOURCE_STRINGS, &[script.clone()]);
     assert!(copy_root
         .join("src")
         .join(RENAMED_PROGRAM)
@@ -327,7 +384,7 @@ fn test_rename_me_optional_parameters_default_preserves_author_and_owner() {
         .copied()
         .filter(|source| !OPTIONAL_SOURCE_STRINGS.contains(source))
         .collect();
-    assert_no_source_strings(&copy_root, &mandatory_sources);
+    assert_no_source_strings(&copy_root, &mandatory_sources, &[script.clone()]);
     let manifest = fs::read_to_string(copy_root.join("Cargo.toml")).unwrap();
     for source in OPTIONAL_SOURCE_STRINGS {
         assert!(
@@ -343,8 +400,8 @@ fn test_rename_me_optional_parameters_default_preserves_author_and_owner() {
 ///          `--description` exits non-zero with a non-empty stderr
 ///          diagnostic (usage contract) and the tracked script file still
 ///          exists: parameter validation precedes every mutation, so no
-///          self-removal and no repository mutation can occur (DES-068);
-///          expected_exception = none.
+///          script removal and no repository mutation can occur (DES-068,
+///          DES-106); expected_exception = none.
 #[test]
 fn test_rename_me_missing_mandatory_parameter_terminates_non_zero() {
     let result = run_rename_script(
